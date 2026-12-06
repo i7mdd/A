@@ -1,0 +1,299 @@
+import * as THREE from 'three';
+import { RoomEnvironment } from './vendor/RoomEnvironment.js';
+import * as M from './models.js';
+import { std, add, rb, lathe, glassMat, PAL } from './models.js';
+import { IPodOS } from './ipod.js';
+import { MeshoptDecoder } from './vendor/meshopt_decoder.module.js';
+import { GLTFLoader } from './vendor/loaders/GLTFLoader.js';
+import { canvasTex, wallTexture, floorTexture, glowTexture, makePhoto, photoCanvas, onReady, rng } from './art.js';
+import { CONFIG } from './config.js';
+
+const ease = t => 1 - Math.pow(1 - t, 3);
+const back = t => { const c = 1.70158; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
+
+export function buildWorld(renderer, scene, { mobile = false, dvdVideo = null } = {}) {
+  const W = { acts: [], photos: [], upd: [], reveal: [], candles: [] };
+  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), .04).texture;
+  scene.background = new THREE.Color('#2a1322');
+
+  /* ---- lights: soft ambient + warm key + rosy fill + candle glows ---- */
+  scene.add(new THREE.HemisphereLight('#ffd3e4', '#5a2a45', .3));
+  const key = new THREE.DirectionalLight('#ffc48a', .5); key.position.set(5, 8, 6); key.castShadow = true;
+  key.shadow.mapSize.set(mobile ? 1024 : 2048, mobile ? 1024 : 2048); key.shadow.radius = 6; key.shadow.bias = -.0004; key.shadow.normalBias = .03;
+  Object.assign(key.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: .5, far: 24 }); scene.add(key);
+  const fill = new THREE.PointLight('#ff8fc0', 3.2, 12, 2); fill.position.set(-1.5, 2.4, 2.5); scene.add(fill);
+  const lamp = new THREE.PointLight('#ffc888', 5, 10, 2); lamp.position.set(.6, 3.0, -1.2); scene.add(lamp);
+
+  /* ---- room shell ---- */
+  const wt = wallTexture(), wm = std('#ffffff', .9, 0, { map: wt, color: '#ffffff', emissive: '#b0587a', emissiveMap: wt, emissiveIntensity: .03, envMapIntensity: .2 });
+  const wA = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 5), wm); wA.position.set(.3, 2.5, -3.2); wA.receiveShadow = true; scene.add(wA);
+  const wB = wA.clone(); wB.rotation.y = Math.PI / 2; wB.position.set(-3.2, 2.5, .3); scene.add(wB);
+  const ft = floorTexture();
+  add(scene, rb(7.2, .3, 7.2, .12), std('#b9aea4', .75, 0, { map: ft }), .3, -.15, .3);
+  for (const [x, z, r] of [[.3, -3.15, 0], [-3.15, .3, Math.PI / 2]]) {
+    const base = add(scene, rb(7.2, .2, .1, .03), std('#c8708f', .6), x, .1, z, { cast: false }); base.rotation.y = r;
+    const rail = add(scene, rb(7.2, .14, .14, .04), std('#c8708f', .6), x, 4.55, z, { cast: false }); rail.rotation.y = r;
+  }
+  for (const [x, z, r] of [[.3, -3.1, 0], [-3.1, .3, Math.PI / 2]]) { const s = M.shelfWith(r ? 2 : 1); s.position.set(x, 3.85, z + (r ? 0 : .27)); if (r) { s.position.set(x + .27, 3.85, z); } s.rotation.y = r; scene.add(s); }
+
+  /* ---- string lights ---- */
+  const bulbMat = new THREE.MeshBasicMaterial({ color: '#ffe2a0' }), bulbGeo = new THREE.SphereGeometry(.045, 10, 8), glowMap = glowTexture('255,200,120');
+  const lights = [];
+  [[-3.15, 3.55, -3.1, 3.75, 3.4, -3.1], [-3.1, 3.55, -3.1, -3.1, 3.4, 3.7]].forEach(([x1, y1, z1, x2, y2, z2]) => {
+    const pts = []; for (let i = 0; i <= 44; i++) { const t = i / 44; pts.push(new THREE.Vector3(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t - .32 * Math.abs(Math.sin(t * 6.283 * 1.0)), z1 + (z2 - z1) * t)); }
+    scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: '#b79a8c' })));
+    for (let i = 2; i < 44; i += 3) {
+      const b = new THREE.Mesh(bulbGeo, bulbMat); b.position.copy(pts[i]); scene.add(b);
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowMap, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .75 })); s.scale.set(.5, .5, 1); s.position.copy(pts[i]); scene.add(s); lights.push(s);
+    }
+  });
+  [[-2.6, 3.3, -2.8], [0, 3.2, -2.9], [2.8, 3.3, -2.8], [-2.9, 3.3, 0], [-2.9, 3.3, 2.6]].forEach(([x, y, z]) => { const l = new THREE.PointLight('#ffc27a', 2.2, 5, 2); l.position.set(x, y, z); scene.add(l); });
+  W.upd.push(t => lights.forEach((s, i) => { s.material.opacity = .62 + .18 * Math.sin(t * 1.6 + i * 1.3); }));
+
+  /* ---- wall polaroids ---- */
+  [[.7, 2.75, -3.17, 0, 0, .06], [2.0, 3.0, -3.17, 0, 2, -.08], [-3.17, 2.6, .5, Math.PI / 2, 1, .05], [-3.17, 3.0, 1.9, Math.PI / 2, 3, -.06], [-1.3, 2.8, -3.17, 0, 4, -.05], [-3.17, 2.7, 3.1, Math.PI / 2, 5, .07]].forEach(([x, y, z, ry, i, rz]) => {
+    const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.set(0, ry, rz); scene.add(g);
+    add(g, rb(.52, .6, .02, .006, 2), std('#fffaf5', .8), 0, 0, 0);
+    const pc = photoCanvas(CONFIG.wall[i].src, 336, 320, { fy: CONFIG.wall[i].fy }), t = new THREE.CanvasTexture(pc); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; onReady(pc, () => { t.needsUpdate = true; });
+    add(g, new THREE.PlaneGeometry(.42, .4), new THREE.MeshStandardMaterial({ map: t, roughness: .5 }), 0, .05, .012, { cast: false });
+    add(g, rb(.16, .05, .01, .003, 1), std('#ffb3cf', .5, 0, { transparent: true, opacity: .85 }), 0, .3, .015, { cast: false, r: [0, 0, .1] });
+    add(g, new THREE.PlaneGeometry(.62, .7), new THREE.MeshBasicMaterial({ visible: false }), 0, 0, .03, { cast: false }); // bigger tap area
+    Object.assign(g.userData, { act: 'photo', label: 'شوفي الصورة ♡', photo: CONFIG.wall[i].src, hs: 1, hov: 1 }); W.acts.push(g); (W.photoActs = W.photoActs || []).push(g);
+  });
+
+  /* ---- stage: everything on the floor, local +x = screen right, +z = toward viewer ---- */
+  const G = new THREE.Group(); G.position.set(-1.7, 0, -1.7); G.rotation.y = Math.PI / 4; scene.add(G); W.stage = G;
+  const register = (o, delay, act, label) => {
+    o.userData.base = o.position.y; o.userData.delay = delay; o.userData.rs = 0; o.scale.setScalar(.001); W.reveal.push(o);
+    if (act) { o.userData.act = act; o.userData.label = label; o.userData.hs = 1; o.userData.hov = 0; o.traverse(m => { if (m.isMesh && m.material.emissive && !m.material.map?.isVideoTexture) m.material = m.material.clone(); }); W.acts.push(o); }
+    return o;
+  };
+  const place = (o, x, z, ry = 0, delay = 0, act = null, label = '') => { o.position.x = x; o.position.z = z; o.rotation.y = ry; G.add(o); return register(o, delay, act, label); };
+  const mount = (o, x, y, z, ry, delay, act = null, label = '') => { o.position.set(x, y, z); o.rotation.y = ry; scene.add(o); return register(o, delay, act, label); };
+
+  // photos (default + user)
+  CONFIG.ipodPhotos.forEach(p => W.photos.push({ src: photoCanvas(p.src, 640, 440, { fit: 'contain' }), caption: p.caption }));
+
+  const dvd = buildPlayer(W, dvdVideo); place(dvd.group, 0, 1.15, -.12, .2, 'dvd', 'افتحي الآيبود');
+  // the star picture stands right behind the iPod
+  { const st = new THREE.TextureLoader().load('assets/img/star.png'); st.colorSpace = THREE.SRGBColorSpace; st.anisotropy = 8;
+    const g = new THREE.Group(), w = 2.0, h = w * 573 / 600;
+    const pm = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: st, transparent: true, alphaTest: .05, side: THREE.DoubleSide, toneMapped: false }));
+    pm.position.y = h / 2 + .06; pm.rotation.x = -.1; g.add(pm);
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture('255,150,200'), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .55 })); glow.scale.set(3.2, 3.2, 1); glow.position.set(0, h / 2 + .06, -.05); g.add(glow);
+    place(g, 0, -1.0, 0, .3).userData.hideDvd = true; }
+  // books live on a wall-mounted shelf on the left wall, far from the DVD
+  const wallShelf = new THREE.Group(); wallShelf.userData.sc = 1;
+  add(wallShelf, rb(2.5, .09, .8, .03), std('#dcc3ab', .6), 0, 0, .4);
+  for (const k of [-1, 1]) add(wallShelf, rb(.08, .16, .6, .02, 2), std('#c9ad94', .6), k * .9, -.12, .32, { cast: false });
+  const slip = M.slipcase(); slip.scale.set(.5, .5, .42); slip.position.set(-.85, .045, .38); wallShelf.add(slip);
+  const books = M.bookRow(['السنين الحلوة', 'لحظاتنا', 'احنا', 'دايم']); books.scale.set(.85, .72, .42); books.position.set(-.35, .045, .38); wallShelf.add(books);
+  const shPl = M.planter(); shPl.scale.setScalar(.8); shPl.position.set(.95, .045, .35); wallShelf.add(shPl);
+  mount(wallShelf, -3.17, 2.15, -.9, Math.PI / 2, .35, 'scrap', 'ذكرياتنا');
+  const fr = place(M.frame(photoCanvas(CONFIG.wall[0].src, 420, 525, { fy: .2 }), '#ff7fa8'), -1.6, .45, .25, .55, 'photo', 'شوفي الصورة ♡'); fr.userData.photo = CONFIG.wall[0].src; fr.scale.setScalar(.001);
+  const vase = place(new THREE.Group(), 2.7, 1.45, 0, .6, 'vase', 'شمي الورد'); vase.userData.hideDvd = true; loadBouquet(vase);
+  const c1 = M.candle('#efc9a8', .62, .09, true), c2 = M.candle('#fff0d6', .34, .08, true), c3 = M.candle('#d9a86a', .24, .07, false);
+  const cg = new THREE.Group(); const dish = M.candleDish(); cg.add(dish); [[c1, -.05, -.02], [c2, .12, .1], [c3, -.1, .13]].forEach(([c, x, z]) => { c.position.set(x, .035, z); cg.add(c); W.candles.push(c); });
+  place(cg, 1.1, 2.6, 0, .7, 'candle', 'شمعتنا').userData.hideDvd = true;
+  const cl1 = new THREE.PointLight('#ff9a4a', 12, 9, 2); cl1.castShadow = true; cl1.shadow.mapSize.set(mobile ? 512 : 1024, mobile ? 512 : 1024); cl1.shadow.bias = -.002; cl1.shadow.radius = 5; G.add(cl1); W.candleLight = cl1; cl1.position.set(1.1, 1.0, 2.6);
+  place(M.cake(), 3.6, 3.0, 0, .95);
+  place(M.envelope(), -.9, 3.0, -.35, .9, 'letter', 'رسالة لج');
+  place(M.notebook(), -2.6, 2.3, .25, .95, 'guest', 'دفتر الضيوف');
+  const ma = place(new THREE.Group(), 2.1, 2.5, 0, 1.05, 'matcha', 'بالعافية');
+  new GLTFLoader().load('assets/models/matcha_cat.glb', gl => {
+    const m = gl.scene; m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material && o.material.map) o.material.map.anisotropy = 8; } });
+    let b = new THREE.Box3().setFromObject(m), sz = b.getSize(new THREE.Vector3()); m.scale.setScalar(1.15 / Math.max(sz.x, sz.z));
+    b = new THREE.Box3().setFromObject(m); const c = b.getCenter(new THREE.Vector3()); m.position.set(-c.x, -b.min.y, -c.z); ma.add(m);
+  });
+
+  // petals
+  const R = rng(21), pg = new THREE.CircleGeometry(.06, 8), pm = [std('#f4a9be', .7, 0, { side: THREE.DoubleSide }), std('#fbd7df', .7, 0, { side: THREE.DoubleSide })];
+  const petals = new THREE.Group(); G.add(petals);
+  for (let i = 0; i < 10; i++) { const p = new THREE.Mesh(pg, pm[i % 2]); p.position.set(-3 + R() * 6.4, .012 + R() * .004, -1 + R() * 4.6); p.rotation.x = -Math.PI / 2; p.rotation.z = R() * 6; p.scale.set(1, .7 + R() * .5, 1); p.receiveShadow = true; petals.add(p); }
+
+  // bunting along the two front edges
+  const b1 = M.bunting(7.0, .25, 14); b1.position.set(-2.95 + .0, .02, 3.92); b1.rotation.y = Math.PI / 2; b1.rotation.set(0, 0, 0);
+  const bw1 = new THREE.Group(); bw1.position.set(3.88, -.02, -3.0); bw1.rotation.y = Math.PI / 2; bw1.add(M.bunting(6.9, .3, 14)); scene.add(bw1);
+  const bw2 = new THREE.Group(); bw2.position.set(-3.0, -.02, 3.88); bw2.add(M.bunting(6.9, .3, 14)); scene.add(bw2);
+
+  // floating dust / sparkles
+  const N = mobile ? 70 : 140, pos = new Float32Array(N * 3), seed = [];
+  for (let i = 0; i < N; i++) { pos.set([-3 + R() * 7, .3 + R() * 4, -3 + R() * 7], i * 3); seed.push(R() * 6.28); }
+  const pgeo = new THREE.BufferGeometry(); pgeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const pts = new THREE.Points(pgeo, new THREE.PointsMaterial({ map: glowTexture('255,214,170'), size: .07, transparent: true, opacity: .55, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true })); scene.add(pts);
+  W.upd.push(t => { const a = pgeo.attributes.position; for (let i = 0; i < N; i++) { a.setY(i, a.getY(i) + Math.sin(t * .4 + seed[i]) * .0008 + .0006); a.setX(i, a.getX(i) + Math.cos(t * .3 + seed[i]) * .0006); if (a.getY(i) > 4.6) a.setY(i, .2); } a.needsUpdate = true; });
+
+  /* ---- click fx + per-frame animation ---- */
+  W.poke = (o, t) => {
+    o.userData.fx = t;
+    if (o.userData.act === 'candle') { const on = !W.candles[0].userData.lit; W.candles.forEach(c => { c.userData.lit = on; }); }
+  };
+  W.dvdF = 0; W.dvdTarget = 0;
+  W.upd.push((t, dt) => {
+    W.dvdF += (W.dvdTarget - W.dvdF) * Math.min(1, dt * 5);
+    for (const g of W.photoActs || []) { g.userData.hov += (g.userData.hs - g.userData.hov) * Math.min(1, dt * 10); g.scale.setScalar(g.userData.hov); }
+    for (const o of W.reveal) {
+      const k = Math.min(1, Math.max(0, (t - W.revealT - o.userData.delay) / .9)); o.userData.rs = W.revealT < 0 ? 0 : (k <= 0 ? .001 : back(k));
+      let s = o.userData.rs * (o.userData.hideDvd ? 1 - W.dvdF * .999 : 1); if (o.userData.act) { o.userData.hov += ((o.userData.hs - o.userData.hov) * Math.min(1, dt * 10)); s *= o.userData.hov || 1; }
+      if (o.userData.act) { /* hover scale default 1 */ }
+      o.scale.setScalar(Math.max(.001, s * (o.userData.sc || 1)));
+      let fx = 0, dy = 0, rz = 0; const f = o.userData.fx; if (f !== undefined) { const u = t - f; if (u < 1.2) { fx = Math.exp(-u * 3.5) * Math.sin(u * 16); } else o.userData.fx = undefined; }
+      if (o.userData.act === 'heart' || o.userData.float) { dy = .05 + Math.sin(t * 1.6) * .05; o.rotation.y = t * .6; }
+      o.position.y = (o.userData.base || 0) + dy + Math.abs(fx) * .08; o.rotation.z = fx * .08;
+      if (o.userData.act === 'vase' && o.children[0]?.userData.flowers) { const fl = o.children[0].userData.flowers; fl.rotation.z = Math.sin(t * 1.1) * .012 + fx * .06; fl.rotation.x = Math.cos(t * .9) * .01; }
+      if (o.userData.act === 'bear') { const hd = o.children[0]?.userData.head; if (hd) { hd.rotation.z = Math.sin(t * 1.3) * .04 + fx * .35; } }
+    }
+    let on = false;
+    W.candles.forEach((c, i) => { const u = c.userData; const fl = u.flame; fl.visible = u.lit; if (u.lit) { on = true; const f = .94 + Math.sin(t * 9 + i * 2) * .05 + Math.sin(t * 17 + i) * .03; fl.scale.set(1 / Math.sqrt(f), f, 1 / Math.sqrt(f)); fl.rotation.z = Math.sin(t * 3 + i) * .06; u.glow.material.opacity = .6 + (f - .94) * 3; } });
+    W.candleLight.intensity += ((on ? 12 + Math.sin(t * 11) * .5 + Math.sin(t * 23) * .3 : 0) - W.candleLight.intensity) * Math.min(1, dt * 6);
+  });
+  W.revealT = -1; W.startReveal = t => { W.revealT = t; };
+  W.dvd = dvd.api; W.dvdGroup = dvd.group; W.update = (t, dt) => { W.upd.forEach(f => f(t, dt)); dvd.api.update(t, dt); };
+  W.matchaPop = o => o;
+  return W;
+}
+
+/* ================= iPod player (user-supplied GLB, lying on the table) ================= */
+function buildPlayer(W, videoUrl) {
+  const g = new THREE.Group(), SC = 1.65;
+  const cv = document.createElement('canvas'); cv.width = 640; cv.height = 440; const cx = cv.getContext('2d');
+  const canTex = new THREE.CanvasTexture(cv); canTex.colorSpace = THREE.SRGBColorSpace; canTex.flipY = false; canTex.anisotropy = 8;
+  const screenMat = new THREE.MeshBasicMaterial({ map: canTex, toneMapped: false, color: '#ffffff' });
+  screenMat.color.setScalar(1.25);
+  const screenLight = new THREE.PointLight('#cfe0ff', 0, 3.5, 2); g.add(screenLight);
+  const A = { mode: 'idle', t0: 0, playing: true, slide: 0, lastAdv: 0, prev: -1, slideT: 0, photo: 0, video: null, vtex: null, vids: [], vi: -1, onChange: () => { }, ready: false, os: null, host: null };
+  const centre = new THREE.Vector3(0, .05, 0), wheelC = new THREE.Vector3(0, .05, .3); let wheelR = .4;
+  new GLTFLoader().load('assets/models/ipod.glb', gl => {
+    const m = gl.scene, lean = new THREE.Group(); lean.add(m); m.rotation.y = -Math.PI / 2; lean.rotation.x = -Math.PI / 2; lean.scale.setScalar(SC);
+    let body = null, wheel = null;
+    m.traverse(o => {
+      if (!o.isMesh) return; o.castShadow = o.receiveShadow = true;
+      if (o.name === 'earphones' || o.name === 'wire') { o.visible = false; return; }
+      if (o.name === 'ipod') body = o; if (o.name === 'ipod_menu') wheel = o;
+      if (o.name === 'art') { o.material.map?.dispose(); o.material = screenMat; o.castShadow = false; return; }
+      o.material = o.material.clone(); o.material.envMapIntensity = .6; o.material.color.multiplyScalar(.8);
+    });
+    lean.updateMatrixWorld(true);
+    const bb = new THREE.Box3().setFromObject(body), c = bb.getCenter(new THREE.Vector3());
+    lean.position.set(-c.x, -bb.min.y + .012, -c.z); lean.updateMatrixWorld(true); g.add(lean);
+    const wb = new THREE.Box3().setFromObject(wheel); wheelC.copy(wb.getCenter(new THREE.Vector3())); wheelR = wb.getSize(new THREE.Vector3()).z / 2;
+    centre.set(0, (bb.max.y - bb.min.y) / 2 + .012, 0); screenLight.position.set(0, .8, -.5); A.ready = true;
+  });
+  A.focus = () => {
+    const o = g.localToWorld(new THREE.Vector3()), n = new THREE.Vector3(0, 1, 0), f = g.localToWorld(new THREE.Vector3(0, 0, 1)).sub(o).normalize();
+    return { p: g.localToWorld(centre.clone().add(new THREE.Vector3(0, 0, .05))), n: n.add(f.multiplyScalar(.4)).normalize(), h: 2.2 };
+  };
+  /* click-wheel geometry: polar coords of a world point on the table plane through the wheel */
+  A.wheelPolar = pt => {
+    const o = g.localToWorld(new THREE.Vector3()), C = g.localToWorld(wheelC.clone());
+    const right = g.localToWorld(new THREE.Vector3(1, 0, 0)).sub(o).normalize(), top = g.localToWorld(new THREE.Vector3(0, 0, -1)).sub(o).normalize();
+    const d = pt.clone().sub(C), R = wheelR * g.getWorldScale(new THREE.Vector3()).x, u = d.dot(right), v = d.dot(top);
+    return { r: Math.hypot(u, v) / R, ang: Math.atan2(u, v) };
+  };
+  A.wheelWorld = () => g.localToWorld(wheelC.clone());
+  A.wheelPlane = () => new THREE.Plane(new THREE.Vector3(0, 1, 0), -g.localToWorld(wheelC.clone()).y);
+
+  /* ---------- input (called by the click wheel, keyboard and buttons) ---------- */
+  const set = m => { A.mode = m; A.onChange(); };
+  A.scroll = d => {
+    if (A.mode === 'ui') A.os.scroll(d);
+    else if (A.mode === 'photo') A.photo = (A.photo + d + W.photos.length) % W.photos.length;
+    else if (A.mode === 'video' && A.video) A.video.currentTime = Math.max(0, A.video.currentTime + d * 3);
+    else if (A.mode === 'show') { A.prev = A.slide; A.slide = (A.slide + d + W.photos.length) % W.photos.length; A.lastAdv = A.t; A.slideT = A.t; }
+  };
+  A.select = () => { if (A.mode === 'ui') A.os.select(); else if (A.mode === 'show' || A.mode === 'video') A.toggle(); };
+  A.menu = () => { if (A.mode === 'ui') return A.os.back(); if (A.video) A.video.pause(); useVideoTex(false); set('ui'); return true; };
+  A.playpause = () => { if (A.mode === 'show' || A.mode === 'video') A.toggle(); else A.host.music.toggle(); };
+  A.next = () => { if (A.mode === 'ui') A.host.music.next(); else A.scroll(1); };
+  A.prevTrack = () => { if (A.mode === 'ui') A.host.music.prev(); else A.scroll(-1); };
+  A.attach = host => {
+    A.host = host; host.action = (k, v) => {
+      if (k === 'show') { useVideoTex(false); A.slide = 0; A.prev = -1; A.lastAdv = A.t; A.slideT = A.t - 5; A.t0 = A.t; A.playing = true; set('show'); }
+      else if (k === 'video') { A.playVideo(v); }
+      else if (k === 'photo') { A.photo = v; set('photo'); }
+      else if (k === 'overlay') host.overlay(v);
+      else if (k === 'pick') host.pick();
+      else if (k === 'sound') host.mute(!v);
+    };
+    A.os = new IPodOS({ music: host.music, videos: () => A.vids, photos: () => W.photos, action: (k, v) => host.action(k, v) });
+  };
+
+  const fmt = s => { s = Math.floor(s); return `00:${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
+  const drawImg = (img, a, k) => { const w = img.width || img.videoWidth, h = img.height || img.videoHeight, s = Math.max(640 / w, 440 / h) * k; cx.globalAlpha = a; cx.drawImage(img, (640 - w * s) / 2, (440 - h * s) / 2, w * s, h * s); cx.globalAlpha = 1; };
+  const useVideoTex = on => { screenMat.map = on ? A.vtex : canTex; screenMat.needsUpdate = true; };
+  const boot = (t, p) => {
+    const gr = cx.createLinearGradient(0, 0, 0, 440); gr.addColorStop(0, '#12328a'); gr.addColorStop(1, '#0a1c5a'); cx.fillStyle = gr; cx.fillRect(0, 0, 640, 440);
+    cx.fillStyle = '#fff'; cx.textAlign = 'center'; cx.font = '84px Tajawal, Georgia'; cx.fillText('رتوجتي', 320, 220); cx.font = '44px Georgia'; cx.fillStyle = '#ff8fab'; cx.fillText('♥', 320, 150);
+    cx.font = '28px Tajawal, Georgia'; cx.fillStyle = '#fff'; cx.fillText(p === undefined ? 'اضغطي على الزر في النص' : 'لحظة…', 320, 270);
+    if (p !== undefined) { cx.fillStyle = '#ffffff44'; cx.fillRect(130, 330, 380, 10); cx.fillStyle = '#fff'; cx.fillRect(130, 330, 380 * p, 10); }
+  };
+  A.draw = t => {
+    A.t = t;
+    if (A.mode === 'idle') boot(t);
+    else if (A.mode === 'boot') { const p = Math.min(1, (t - A.t0) / 1.5); boot(t, p); if (p >= 1) { A.os.reset(); set('ui'); } }
+    else if (A.mode === 'ui') A.os.draw(cx, t);
+    else if (A.mode === 'photo') { const p = W.photos[A.photo]; cx.fillStyle = '#000'; cx.fillRect(0, 0, 640, 440); drawImg(p.src, 1, 1); cx.fillStyle = '#fff'; cx.font = '26px Tajawal, Georgia'; cx.textAlign = 'center'; cx.fillText(p.caption || '', 320, 424); cx.textAlign = 'right'; cx.font = '14px monospace'; cx.fillText(`${A.photo + 1}/${W.photos.length}`, 626, 24); }
+    else if (A.mode === 'show') {
+      const S = W.photos, n = S.length; if (A.playing && t - A.lastAdv > 4) { A.prev = A.slide; A.slide = (A.slide + 1) % n; A.lastAdv = t; A.slideT = t; }
+      const fade = Math.min(1, (t - A.slideT) / 1), cur = S[A.slide % n].src, zoom = 1 + .06 * Math.min(1, (t - A.lastAdv) / 4);
+      cx.fillStyle = '#000'; cx.fillRect(0, 0, 640, 440); if (A.prev >= 0 && fade < 1) drawImg(S[A.prev % n].src, 1, 1.06); drawImg(cur, fade, zoom);
+      const gr = cx.createLinearGradient(0, 380, 0, 440); gr.addColorStop(0, '#0000'); gr.addColorStop(1, '#000a'); cx.fillStyle = gr; cx.fillRect(0, 380, 640, 60);
+      cx.fillStyle = '#fff'; cx.textAlign = 'center'; cx.font = '28px Tajawal, Georgia'; cx.fillText(S[A.slide % n].caption || '', 320, 424);
+      cx.textAlign = 'right'; cx.font = '14px monospace'; cx.fillStyle = '#ffffffcc'; cx.fillText(fmt(t - A.t0), 626, 424);
+    }
+    if (A.mode !== 'video') canTex.needsUpdate = true;
+  };
+  A.on = t => { if (A.mode === 'idle' || !A.os) { A.mode = 'boot'; A.t0 = t; } A.light = 1; A.onChange(); };
+  A.off = t => { if (A.video) A.video.pause(); useVideoTex(false); A.mode = 'idle'; A.light = 0; A.host && A.host.music && 0; A.onChange(); };
+  A.toggle = () => { A.playing = !A.playing; if (A.video && A.mode === 'video') A.playing ? A.video.play() : A.video.pause(); A.onChange(); return A.playing; };
+  A.playVideo = i => {
+    const v = A.vids[i]; if (!v) return;
+    if (A.video) { A.video.pause(); A.video.removeAttribute('src'); }
+    const el = document.createElement('video'); el.src = v.url; el.loop = true; el.playsInline = true; el.preload = 'auto'; el.crossOrigin = 'anonymous'; A.video = el;
+    A.vtex = new THREE.VideoTexture(el); A.vtex.colorSpace = THREE.SRGBColorSpace; A.vtex.flipY = false; A.vi = i;
+    useVideoTex(true); el.muted = !!A.muted; el.play().catch(() => { A.playing = false; A.onChange(); }); A.playing = true; set('video');
+  };
+  A.addVideo = (url, name) => { A.vids.push({ url, name: name || `Video ${A.vids.length + 1}` }); };
+  A.loadMedia = (files, nowT) => {
+    let added = 0;
+    [...files].forEach(f => {
+      if (f.type.startsWith('video/')) { A.addVideo(URL.createObjectURL(f), f.name.replace(/\.[^.]+$/, '')); added++; }
+      else if (f.type.startsWith('image/')) { const i = new Image(); i.onload = () => { W.photos.push({ src: i, caption: f.name.replace(/\.[^.]+$/, '') }); A.onChange(true); }; i.src = URL.createObjectURL(f); added++; }
+    });
+    if (A.vids.length && added && A.mode === 'ui') { const h = A.vids.length; setTimeout(() => A.playVideo(h - 1), 0); } return added;
+  };
+  if (videoUrl) A.addVideo(videoUrl, 'Our Video');
+  A.update = (t, dt) => {
+    A.draw(t);
+    const bl = A.os && !A.os.settings.backlight && A.mode === 'ui' ? .5 : 1.25; screenMat.color.setScalar(bl);
+    screenLight.intensity += ((A.light ? .5 : .1) - screenLight.intensity) * Math.min(1, dt * 4);
+  };
+  A.draw(0);
+  return { group: g, api: A };
+}
+
+/* ================= pink lilies & roses bouquet (user-supplied FBX, converted + decimated to GLB) ================= */
+function loadBouquet(group) {
+  const rough = (c, r, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: 0, side: THREE.DoubleSide, envMapIntensity: .6, ...o });
+  const mats = {
+    glass: new THREE.MeshPhysicalMaterial({ color: '#dfeff2', transparent: true, opacity: .1, roughness: .02, clearcoat: 1, envMapIntensity: .8, side: THREE.DoubleSide, depthWrite: false }),
+    rose: rough('#e8688f', .55, { emissive: '#5a1030', emissiveIntensity: .12 }),
+    lily: rough('#f6bfd0', .55, { emissive: '#6a2a45', emissiveIntensity: .08 }),
+    lilyM: rough('#e98ab0', .5), lilyM2: rough('#f0d27a', .8),
+    leaf: rough('#4f7f4a', .6), stem: rough('#5f8f58', .65),
+  };
+  const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder);
+  L.load('assets/models/bouquet.glb', gl => {
+    const m = gl.scene;
+    m.traverse(o => {
+      if (!o.isMesh) return; o.castShadow = o.receiveShadow = true;
+      const n = (o.material.name || '').toLowerCase().trim();
+      o.material = n.includes('glass') ? mats.glass : n.includes('leaf') ? mats.leaf : n.includes('steam') || n.includes('stem') ? mats.stem : n === 'rose' ? mats.rose : n === 'lily m2' ? mats.lilyM2 : n === 'lily m' ? mats.lilyM : mats.lily;
+      if (n.includes('glass')) { o.castShadow = false; o.renderOrder = 2; }
+      o.material = o.material.clone();
+    });
+    const box = new THREE.Box3().setFromObject(m), c = box.getCenter(new THREE.Vector3());
+    m.position.set(-c.x, -box.min.y, -c.z);
+    const s = new THREE.Group(); s.add(m); s.scale.setScalar(.85); s.userData.flowers = s; group.add(s);
+  });
+}
