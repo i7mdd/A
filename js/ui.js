@@ -1,6 +1,7 @@
 // DOM layer: intro, music, overlays (letter / scrapbook / guestbook), DVD controls.
 import { CONFIG } from './config.js';
 import { guestFirst, reply as RP } from './texts.js';
+import { initNote1 } from './note1.js';
 const $ = id => document.getElementById(id);
 
 /* ---------- intro: the envelope opens and roses fill the screen ---------- */
@@ -36,18 +37,8 @@ function runFlowers(done) {
 /* ---------- real songs (your embedded mp3s) ---------- */
 const TRACKS = CONFIG.tracks;
 function makeMusic() {
-  const bg = new Audio('assets/media/song1.mp3'); bg.loop = true; bg.preload = 'auto'; let bgWant = false, bgVol = 0, bgT = 0;
-  // The background song is HELD (faded out fast, then paused) from the instant the voice message is
-  // requested - during loading too - and comes back only after the voice is stopped/finished.
-  let hold = false;
-  const bgTick = () => { if (bgT) return; bgT = setInterval(() => {
-    const holdNow = hold || on, tgt = (bgWant && !holdNow && !muted) ? .7 : 0;
-    bgVol += (tgt - bgVol) * (holdNow ? .5 : .12); if (Math.abs(tgt - bgVol) < .01) bgVol = tgt; bg.volume = bgVol;
-    if (holdNow && bgVol === 0) { if (!bg.paused) bg.pause(); }
-    else if (tgt > 0 && bg.paused) bg.play().catch(() => { });
-  }, 60); };
-  const bgHoldNow = () => { hold = true; try { bg.volume = Math.min(bg.volume, .12); bgVol = Math.min(bgVol, .12); } catch (e) { } };
-  const au = new Audio(); au.preload = 'auto'; let primed = false, on = false, idx = 0, cur = -1, vol = .8, ducked = false, muted = false;
+  // ONE song, loops forever. It starts by itself when the gate code is right (play(0)); the pill button pauses / resumes it.
+  const au = new Audio(); au.preload = 'auto'; au.loop = true; let primed = false, on = false, idx = 0, cur = -1, vol = .8, ducked = false, muted = false, retry = false;
   const api = {
     tracks: TRACKS, onChange() { },
     get on() { return on; }, get index() { return idx; }, get current() { return cur; }, get vol() { return vol; },
@@ -55,14 +46,16 @@ function makeMusic() {
   };
   const apply = () => { au.volume = muted || ducked ? 0 : vol; };
   const load = i => { idx = (i + TRACKS.length) % TRACKS.length; cur = idx; au.src = TRACKS[idx].src; au.currentTime = 0; };
-  au.onended = () => { hold = false; if (TRACKS.length > 1) api.next(); else { au.currentTime = 0; } }; au.onplay = () => { on = true; api.onChange(); }; au.onpause = () => { on = false; api.onChange(); };
-  au.onerror = () => { hold = false; };
+  au.onplay = () => { on = true; api.onChange(); }; au.onpause = () => { on = false; api.onChange(); };
+  // if the browser refuses to start the sound by itself, the very next tap / key starts it
+  const again = () => { if (retry) return; retry = true; const go = () => { removeEventListener('pointerdown', go, true); removeEventListener('keydown', go, true); retry = false; if (want) au.play().catch(() => { }); }; addEventListener('pointerdown', go, true); addEventListener('keydown', go, true); };
+  let want = false;
+  const start = () => { want = true; apply(); const r = au.play(); if (r && r.catch) r.catch(again); };
   Object.assign(api, {
-    set(v) { if (v) bgHoldNow(); else hold = false; if (v && cur < 0) load(idx); apply(); if (v) au.play().catch(() => { hold = false; }); else au.pause(); on = v; api.onChange(); },
+    set(v) { if (v && cur < 0) load(idx); if (v) start(); else { want = false; au.pause(); } api.onChange(); },
     toggle() { api.set(!on); },
-    bgStart() { bgWant = true; bg.volume = 0; bg.play().catch(() => { }); bgTick(); },
-    prime() { if (primed) return; primed = true; try { bg.muted = true; const q = bg.play(); (q && q.then ? q : Promise.resolve()).then(() => { bg.pause(); bg.currentTime = 0; bg.muted = false; }).catch(() => { bg.muted = false; }); } catch (e) { } try { au.src = TRACKS[0].src; au.muted = true; const pr = au.play(); (pr && pr.then ? pr : Promise.resolve()).then(() => { au.pause(); au.currentTime = 0; au.muted = false; au.removeAttribute('src'); au.load(); }).catch(() => { au.muted = false; }); } catch (e) { } },
-    play(i) { bgHoldNow(); load(i); apply(); au.play().catch(() => { hold = false; }); on = true; api.onChange(); },
+    prime() { if (primed) return; primed = true; try { au.preload = 'auto'; if (!au.src) { au.src = TRACKS[0].src; au.load(); } } catch (e) { } },
+    play(i) { if (i !== cur || !au.src) load(i); start(); api.onChange(); },
     next() { api.play(idx + 1); }, prev() { api.play(idx - 1); },
     volume(d) { vol = Math.max(0, Math.min(1, vol + d)); apply(); },
     mute(m) { muted = m; apply(); }, duck(v) { ducked = v; apply(); },
@@ -85,12 +78,13 @@ export function initUI(cb) {
 
   // overlays
   let current = null;
+  const note1 = initNote1({ hook, close: () => closeM() });
   const opening = id => {
-    current = id; $('m').classList.add('on'); ['letter', 'scrap', 'guest'].forEach(k => $(k).classList.remove('show', 'in'));
+    current = id; $('m').classList.add('on'); ['letter', 'scrap', 'guest', 'n1'].forEach(k => $(k).classList.remove('show', 'in'));
     $('form').style.display = id === 'guest' ? 'block' : 'none'; const p = $(id); p.classList.add('show'); void p.offsetWidth; requestAnimationFrame(() => p.classList.add('in'));
-    if (id === 'scrap') drawScrap(); if (id === 'guest') drawGuestPhoto(); if (id === 'letter') hook('💌 رتوجتي فتحت رسالتك');
+    if (id === 'scrap') drawScrap(); if (id === 'guest') drawGuestPhoto(); if (id === 'letter') hook('💌 رتوجتي فتحت رسالتك'); if (id === 'n1') note1.start();
   };
-  const closeM = () => { if (!current) return; const p = document.querySelector('.p.show'); if (p) p.classList.remove('in'); current = null; setTimeout(() => { if (!current) $('m').classList.remove('on'); }, 350); cb.onOverlayClose(); };
+  const closeM = () => { if (!current) return; if (current === 'n1') note1.stop(); const p = document.querySelector('.p.show'); if (p) p.classList.remove('in'); current = null; setTimeout(() => { if (!current) $('m').classList.remove('on'); }, 350); cb.onOverlayClose(); };
   $('m').onclick = e => { if (e.target.id === 'm') closeM(); }; $('x').onclick = closeM;
   addEventListener('keydown', e => { if (e.key === 'Escape') { current ? closeM() : cb.onEject(); } });
 

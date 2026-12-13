@@ -71,7 +71,7 @@ export class IPodOS {
     const m = this.host.music, tr = m.tracks[Math.max(0, m.current)];
     const g = c.createLinearGradient(0, 70, 150, 230); g.addColorStop(0, '#f6a6c0'); g.addColorStop(1, '#8a6fd0'); c.fillStyle = g; rr(c, 24, 76, 170, 170, 10); c.fill();
     c.fillStyle = '#fff'; c.font = '78px Georgia'; c.textAlign = 'center'; c.fillText('♥', 109, 185);
-    c.textAlign = 'left'; c.fillStyle = '#1e2a40'; c.font = 'bold 32px Tajawal, Helvetica, Arial, sans-serif'; c.fillText(tr.name.length > 14 ? tr.name.slice(0, 13) + '…' : tr.name, 214, 112); c.font = '26px Tajawal, Helvetica, Arial, sans-serif'; c.fillStyle = '#4a5a78'; c.fillText(tr.artist, 214, 152); c.fillText('رسالة حمودي ♡', 214, 188);
+    c.textAlign = 'left'; c.fillStyle = '#1e2a40'; c.font = 'bold 32px Tajawal, Helvetica, Arial, sans-serif'; c.fillText(tr.name.length > 14 ? tr.name.slice(0, 13) + '…' : tr.name, 214, 112); c.font = '26px Tajawal, Helvetica, Arial, sans-serif'; c.fillStyle = '#4a5a78'; c.fillText(tr.artist, 214, 152); c.fillText('أغنيتنا ♡', 214, 188);
     c.fillStyle = '#8795b0'; c.font = '18px Tajawal, Helvetica, Arial, sans-serif'; c.fillText(`${m.index + 1} of ${m.tracks.length}`, 214, 226);
     const e = m.elapsed(), D = m.duration() || 180, p = Math.min(1, e / D); c.fillStyle = '#d5dcea'; rr(c, 24, 292, W - 48, 12, 6); c.fill(); c.fillStyle = '#2a63c8'; rr(c, 24, 292, Math.max(8, (W - 48) * p), 12, 6); c.fill();
     const f = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`; c.fillStyle = '#4a5a78'; c.font = '18px Tajawal, Helvetica, Arial, sans-serif'; c.textAlign = 'left'; c.fillText(f(e), 24, 332); c.textAlign = 'right'; c.fillText('-' + f(Math.max(0, D - e)), W - 24, 332);

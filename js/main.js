@@ -105,7 +105,7 @@ canvas.addEventListener('click', e => {
   if (a === 'photo') { clearHover(); ui.photo(o.userData.photo); return; }
   world.poke(o, clock.getElapsedTime());
   if (a === 'dvd') enterDvd();
-  else if (a === 'scrap' || a === 'guest' || a === 'letter') { clearHover(); mode = 'focus'; focusOn = o; ui.open(a); }
+  else if (a === 'scrap' || a === 'guest' || a === 'letter' || a === 'note') { clearHover(); mode = 'focus'; focusOn = o; ui.open(a === 'note' ? 'n1' : a); }
 });
 let focusOn = null;
 

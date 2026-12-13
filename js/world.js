@@ -105,6 +105,13 @@ export function buildWorld(renderer, scene, { mobile = false, dvdVideo = null } 
     let b = new THREE.Box3().setFromObject(m), sz = b.getSize(new THREE.Vector3()); m.scale.setScalar(1.15 / Math.max(sz.x, sz.z));
     b = new THREE.Box3().setFromObject(m); const c = b.getCenter(new THREE.Vector3()); m.position.set(-c.x, -b.min.y, -c.z); ma.add(m);
   });
+  // a little note with its red wax seal + the seal stamp lying next to it (trimmed from seal_and_letter.glb, see README credits)
+  const nt = place(new THREE.Group(), -1.5, 1.85, -.25, 1.1, 'note', CONFIG.note1.label);
+  new GLTFLoader().load('assets/models/note_stamp.glb', gl => {
+    const m = gl.scene; m.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; if (o.material.map) o.material.map.anisotropy = 8; o.material.envMapIntensity = .6; } });
+    let b = new THREE.Box3().setFromObject(m), sz = b.getSize(new THREE.Vector3()); m.scale.setScalar(1.1 / Math.max(sz.x, sz.z));
+    b = new THREE.Box3().setFromObject(m); const c = b.getCenter(new THREE.Vector3()); m.position.set(-c.x, -b.min.y + .006, -c.z); nt.add(m);
+  });
 
   // petals
   const R = rng(21), pg = new THREE.CircleGeometry(.06, 8), pm = [std('#f4a9be', .7, 0, { side: THREE.DoubleSide }), std('#fbd7df', .7, 0, { side: THREE.DoubleSide })];

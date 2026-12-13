@@ -6,7 +6,7 @@ export const CONFIG = {
   to: T.names.to, from: T.names.from,
   webhook: "https://discord.com/api/webhooks/1568692941889867986/BnKDPMCw3Ht6W16O6BYvXDkLOON1EvAe0hgTnMFFO3OdcIqTVo07ijC5u8UaV7BPccbC",
   tracks: [
-    { name: T.voiceTrack.name, artist: T.voiceTrack.artist, src: 'assets/media/hamoodi_voice.mp3' },
+    { name: T.voiceTrack.name, artist: T.voiceTrack.artist, src: 'assets/media/song.mp3' },
   ],
   // pictures of the two of us -> frames on the wall / floor / iPod
   wall: [
@@ -38,4 +38,5 @@ export const CONFIG = {
     { note: T.scrapNotes[3].note },
   ],
   letter: T.letter, ps: T.ps,
+  note1: T.note1,
 };
