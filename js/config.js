@@ -8,6 +8,8 @@ export const CONFIG = {
   tracks: [
     { name: T.voiceTrack.name, artist: T.voiceTrack.artist, src: 'assets/media/song.mp3' },
   ],
+  // the voice recording the MP3 player on the table plays (drop your file here, any browser-playable format: mp3 / m4a / ogg / wav)
+  voice: { src: 'assets/media/voice.mp3' },
   // pictures of the two of us -> frames on the wall / floor / iPod
   wall: [
     { src: 'assets/img/kids.webp', fy: .2 }, { src: 'assets/img/him.webp', fy: .35 },

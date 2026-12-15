@@ -292,3 +292,15 @@ body:not(.ready) .pill,body:not(.ready) #hint,body:not(.ready) #tip{opacity:0!im
 #n2 .e-pb{background:var(--noise),linear-gradient(0deg,#242427,#333337)}
 #n2 .fl-f{background:var(--noise),linear-gradient(180deg,#38383c,#242427)}
 #n2 .fl-b{background:radial-gradient(circle at 50% 28%,#fff6 0,#fff0 60%),repeating-linear-gradient(90deg,#f3f0ea 0 12px,#1b1b1e 12px 24px)}
+
+/* VOICE MESSAGE (mp3 player) */
+#vbar{position:fixed;left:50%;top:calc(54px + env(safe-area-inset-top,0px));transform:translate(-50%,-14px);display:flex;gap:10px;align-items:center;padding:8px 10px 8px 14px;border-radius:18px;background:linear-gradient(135deg,#ff7fb0,#c58cf5);color:#fff;box-shadow:0 8px 22px #d6609a66;font-family:'Tajawal',sans-serif;font-size:13px;z-index:6;opacity:0;pointer-events:none;transition:opacity .35s,transform .35s;max-width:92vw;min-width:min(300px,88vw)}
+#vbar.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#vbar .vi{font-size:18px}
+#vbar .vm{flex:1;display:flex;flex-direction:column;gap:5px;min-width:0}
+#vlab{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#vtrk{height:6px;border-radius:3px;background:#ffffff40;cursor:pointer;position:relative;padding:6px 0;background-clip:content-box}
+#vfill{display:block;height:6px;width:0;border-radius:3px;background:#fff;position:absolute;top:6px;right:0}
+#vtm{font-size:11px;opacity:.9;direction:ltr;white-space:nowrap;min-width:56px;text-align:center}
+#vpp{background:#fff3;border:0;color:#fff;width:32px;height:32px;border-radius:50%;font-size:13px;cursor:pointer;flex:none}
+body:not(.ready) #vbar{display:none}

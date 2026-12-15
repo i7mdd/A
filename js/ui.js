@@ -1,6 +1,6 @@
 // DOM layer: intro, music, overlays (letter / scrapbook / guestbook), DVD controls.
 import { CONFIG } from './config.js';
-import { guestFirst, reply as RP } from './texts.js';
+import { guestFirst, reply as RP, voiceMsg } from './texts.js';
 import { initNote1 } from './note1.js';
 const $ = id => document.getElementById(id);
 
@@ -38,13 +38,13 @@ function runFlowers(done) {
 const TRACKS = CONFIG.tracks;
 function makeMusic() {
   // ONE song, loops forever. It starts by itself when the gate code is right (play(0)); the pill button pauses / resumes it.
-  const au = new Audio(); au.preload = 'auto'; au.loop = true; let primed = false, on = false, idx = 0, cur = -1, vol = .8, ducked = false, muted = false, retry = false;
+  const au = new Audio(); au.preload = 'auto'; au.loop = true; let primed = false, on = false, idx = 0, cur = -1, vol = .8, ducked = false, vduck = false, muted = false, retry = false;
   const api = {
     tracks: TRACKS, onChange() { },
     get on() { return on; }, get index() { return idx; }, get current() { return cur; }, get vol() { return vol; },
     elapsed() { return au.currentTime || 0; }, duration() { return isFinite(au.duration) ? au.duration : 0; },
   };
-  const apply = () => { au.volume = muted || ducked ? 0 : vol; };
+  const apply = () => { au.volume = muted || ducked ? 0 : vol * (vduck ? .12 : 1); };
   const load = i => { idx = (i + TRACKS.length) % TRACKS.length; cur = idx; au.src = TRACKS[idx].src; au.currentTime = 0; };
   au.onplay = () => { on = true; api.onChange(); }; au.onpause = () => { on = false; api.onChange(); };
   // if the browser refuses to start the sound by itself, the very next tap / key starts it
@@ -58,8 +58,37 @@ function makeMusic() {
     play(i) { if (i !== cur || !au.src) load(i); start(); api.onChange(); },
     next() { api.play(idx + 1); }, prev() { api.play(idx - 1); },
     volume(d) { vol = Math.max(0, Math.min(1, vol + d)); apply(); },
-    mute(m) { muted = m; apply(); }, duck(v) { ducked = v; apply(); },
+    mute(m) { muted = m; apply(); }, duck(v) { ducked = v; apply(); }, voiceDuck(v) { vduck = v; apply(); },
   });
+  return api;
+}
+
+
+/* ---------- her voice recording (the MP3 player on the table) ---------- */
+function makeVoice(music, notify) {
+  const au = new Audio(); au.preload = 'none'; let loaded = false, playing = false, announced = false, missT = 0;
+  const bar = document.getElementById('vbar'), btn = document.getElementById('vpp'), fill = document.getElementById('vfill'), trk = document.getElementById('vtrk'), tm = document.getElementById('vtm'), lab = document.getElementById('vlab');
+  const f = s => { s = isFinite(s) ? Math.max(0, s) : 0; return Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'); };
+  const api = { onChange() { }, get playing() { return playing; } };
+  const paint = () => { btn.textContent = playing ? '❚❚' : '▶'; const d = au.duration, p = isFinite(d) && d > 0 ? au.currentTime / d : 0; fill.style.width = (p * 100) + '%'; tm.textContent = f(au.currentTime) + ' / ' + f(au.duration); };
+  const set = v => { playing = v; music.voiceDuck(v); paint(); api.onChange(); };
+  au.onplay = () => { clearTimeout(missT); lab.textContent = voiceMsg.label; bar.classList.add('on'); set(true); };
+  au.onpause = () => set(false);
+  au.onended = () => { set(false); setTimeout(() => { if (!playing) bar.classList.remove('on'); }, 1200); };
+  au.ontimeupdate = au.onloadedmetadata = paint;
+  au.onerror = () => { loaded = false; au.removeAttribute('src'); set(false); lab.textContent = voiceMsg.missing; tm.textContent = ''; fill.style.width = '0'; bar.classList.add('on'); clearTimeout(missT); missT = setTimeout(() => bar.classList.remove('on'), 2600); };
+  const play = () => {
+    if (!loaded) { au.src = CONFIG.voice.src; loaded = true; }
+    if (au.ended) au.currentTime = 0;
+    const r = au.play(); if (r && r.catch) r.catch(() => { });
+    if (!announced) { announced = true; notify(); }
+  };
+  Object.assign(api, {
+    toggle() { if (playing) au.pause(); else play(); },
+    stop() { if (loaded) au.pause(); bar.classList.remove('on'); },
+  });
+  btn.onclick = () => api.toggle();
+  trk.onclick = e => { const r = trk.getBoundingClientRect(), d = au.duration; if (!isFinite(d) || !d) return; const x = (e.clientX - r.left) / r.width; au.currentTime = Math.max(0, Math.min(1, getComputedStyle(trk).direction === 'rtl' ? 1 - x : x)) * d; paint(); };
   return api;
 }
 
@@ -71,6 +100,7 @@ export function initUI(cb) {
   const music = makeMusic(); let wasOn = false;
   const setPP = () => { $('pp').textContent = music.on ? '❚❚' : '▶'; document.querySelector('.pill .ttl').textContent = TRACKS[Math.max(0, music.current)].name; };
   music.onChange = setPP;
+  const voice = makeVoice(music, () => hook('🎙️ رتوجتي شغّلت التسجيل الصوتي'));
   $('pp').onclick = () => { music.toggle(); };
 
   // intro: login -> fake hack -> lily bouquet -> room
@@ -154,6 +184,6 @@ export function initUI(cb) {
     playLabel(playing) { $('play').textContent = playing ? 'إيقاف' : 'تشغيل'; },
     hint(show) { $('hint').style.opacity = show ? 1 : 0; },
     tip(text, x, y) { const t = $('tip'); if (!text) { t.style.opacity = 0; return; } t.textContent = text; t.style.left = x + 'px'; t.style.top = y + 'px'; t.style.opacity = 1; },
-    duck(v) { music.duck(v); }, music,
+    duck(v) { music.duck(v); }, music, voice,
   };
 }

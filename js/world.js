@@ -7,6 +7,7 @@ import { MeshoptDecoder } from './vendor/meshopt_decoder.module.js';
 import { GLTFLoader } from './vendor/loaders/GLTFLoader.js';
 import { canvasTex, wallTexture, floorTexture, glowTexture, makePhoto, photoCanvas, onReady, rng } from './art.js';
 import { CONFIG } from './config.js';
+import * as T from './texts.js';
 
 const ease = t => 1 - Math.pow(1 - t, 3);
 const back = t => { const c = 1.70158; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
@@ -122,6 +123,26 @@ export function buildWorld(renderer, scene, { mobile = false, dvdVideo = null } 
     const flat = new THREE.Group(); flat.add(m); flat.rotation.x = -Math.PI / 2; // front (+z) -> up, top edge -> away from her
     let b = new THREE.Box3().setFromObject(flat), sz = b.getSize(new THREE.Vector3()); flat.scale.setScalar(1.15 / Math.max(sz.x, sz.z));
     b = new THREE.Box3().setFromObject(flat); const c = b.getCenter(new THREE.Vector3()); flat.position.set(-c.x, -b.min.y + .006, -c.z); nt2.add(flat);
+  });
+
+  // MP3 player (mp3_player.glb): lies flat on the table; tapping it plays her voice recording (CONFIG.voice.src), see js/ui.js -> makeVoice
+  const mp3 = place(new THREE.Group(), 1.55, .45, -.45, 1.35, 'voice', T.voiceMsg.tip); mp3.userData.hideDvd = true; mp3.userData.hlI = .12;
+  const mp3Glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture('255,140,190'), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 })); mp3Glow.scale.set(1.9, 1.9, 1); mp3Glow.position.y = .18; mp3.add(mp3Glow);
+  let mp3Flat = null;
+  new GLTFLoader().load('assets/models/mp3_player.glb', gl => {
+    const m = gl.scene;
+    m.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; if (o.material.map) o.material.map.anisotropy = 8; o.material.envMapIntensity = .6; } });
+    // the file's own node transforms already lay it flat, face up, top edge pointing away from her
+    const flat = new THREE.Group(); flat.add(m);
+    let b = new THREE.Box3().setFromObject(flat), sz = b.getSize(new THREE.Vector3()); flat.scale.setScalar(1.45 / Math.max(sz.x, sz.z));
+    b = new THREE.Box3().setFromObject(flat); const c = b.getCenter(new THREE.Vector3()); flat.position.set(-c.x, -b.min.y + .006, -c.z);
+    mp3Flat = flat; mp3Flat.userData.y0 = flat.position.y; mp3.add(flat);
+  });
+  W.voicePlaying = false;
+  W.upd.push((t, dt) => {
+    const k = W.voicePlaying ? 1 : 0, m = mp3Glow.material;
+    m.opacity += ((k ? .35 + .25 * Math.sin(t * 5) : 0) - m.opacity) * Math.min(1, dt * 6);
+    if (mp3Flat) { const y0 = mp3Flat.userData.y0; mp3Flat.position.y += ((y0 + (k ? .03 + .012 * Math.sin(t * 5) : 0)) - mp3Flat.position.y) * Math.min(1, dt * 8); }
   });
 
   // petals

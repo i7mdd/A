@@ -66,6 +66,7 @@ export const intro = {
 };
 
 // ── 7) NAMES ──────────────────────────────────────────────────
+export const voiceMsg = { tip: "اسمعي التسجيل ♡", label: "رسالة صوتية من حمودي", missing: "التسجيل مب موجود للحين" };
 export const names = { to: "رتوجتي", from: "حمودي" };
 
 // ── 8) HER REPLY BOX (bottom of the letter) ───────────────────

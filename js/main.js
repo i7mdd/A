@@ -44,6 +44,7 @@ world.dvd.attach({
 });
 const refreshLabel = () => { const d = world.dvd, v = d.mode === 'show' || d.mode === 'video'; ui.playLabel(v ? d.playing : ui.music.on); ui.duck(d.mode === 'video' && d.playing && !d.muted); };
 world.dvd.onChange = refreshLabel;
+ui.voice.onChange = () => { world.voicePlaying = ui.voice.playing; };
 { const prev = ui.music.onChange; ui.music.onChange = () => { prev(); refreshLabel(); }; }
 
 function clearHover() { if (hov) { hov.userData.hs = 1; hl(hov, false); hov = null; } ui.tip(''); canvas.style.cursor = 'default'; }
@@ -106,6 +107,7 @@ canvas.addEventListener('click', e => {
   if (a === 'photo') { clearHover(); ui.photo(o.userData.photo); return; }
   world.poke(o, clock.getElapsedTime());
   if (a === 'dvd') enterDvd();
+  else if (a === 'voice') ui.voice.toggle();
   else if (a === 'scrap' || a === 'guest' || a === 'letter' || a === 'note' || a === 'note2') { clearHover(); mode = 'focus'; focusOn = o; ui.open(a === 'note' ? 'n1' : a === 'note2' ? 'n2' : a); }
 });
 let focusOn = null;
