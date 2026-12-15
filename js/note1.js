@@ -1,20 +1,19 @@
 // Letter 1 — the sealed 3D letter that opens when she taps the note on the table.
 // Flow: sealed -> (tap) seal cracks -> flap opens -> letter slides out -> comes forward -> unfolds -> read.
 // The words live in texts.js (note1). The look lives in style.css (search "LETTER 1").
-import { note1 as T } from './texts.js';
 
 const TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-export function initNote1({ hook, close }) {
-  const root = document.getElementById('n1');
+export function initNote1({ id = 'n1', text: T, hook, close }) {
+  const root = document.getElementById(id);
   if (!root) return { start() { }, stop() { } };
   const q = s => root.querySelector(s);
   const tilt = q('.n1-tilt'), env = q('.n1-env'), paper = q('.n1-paper'), go = q('.n1-go'), seal = q('.e-seal'),
-    body = q('.ly-body'), more = q('.ly-more'), cv = q('#n1fx'), cx = cv.getContext('2d');
+    body = q('.ly-body'), more = q('.ly-more'), cv = q('canvas'), cx = cv.getContext('2d');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, K = reduce ? .08 : 1;
 
   /* ---- words ---- */
-  q('#n1t').textContent = T.title; q('#n1h').textContent = T.hint;
+  q('h2').textContent = T.title; q('.n1-hint').textContent = T.hint;
   const paras = (T.text || '').trim().split(/\n+/).map(s => s.trim()).filter(Boolean); if (!paras.length) paras.push(T.empty);
   paras.forEach((t, i) => { const p = document.createElement('p'); p.textContent = t; p.style.setProperty('--i', Math.min(i, 12)); body.appendChild(p); });
   { const s = document.createElement('div'); s.className = 'sig'; s.textContent = T.from; s.style.setProperty('--i', Math.min(paras.length, 13)); body.appendChild(s); }

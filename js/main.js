@@ -64,9 +64,10 @@ function pick(e) {
   return null;
 }
 const hl = (o, on) => o.traverse(m => {
+  const hi = o.userData.hlI ?? .22; // a dark model (letter 2) needs a softer glow
   if (!m.isMesh || !m.material.emissive) return; const mt = m.material, u = mt.userData;
   if (!u.e0) { u.e0 = mt.emissive.clone(); u.i0 = mt.emissiveIntensity; }
-  if (on) { mt.emissive.set('#ffd2e2'); mt.emissiveIntensity = Math.max(u.i0, .22); } else { mt.emissive.copy(u.e0); mt.emissiveIntensity = u.i0; }
+  if (on) { mt.emissive.set('#ffd2e2'); mt.emissiveIntensity = o.userData.hlI != null ? hi : Math.max(u.i0, hi); } else { mt.emissive.copy(u.e0); mt.emissiveIntensity = u.i0; }
 });
 /* ---------- click wheel: drag to scroll, tap zones ---------- */
 const hitPt = new THREE.Vector3(); let drag = null, wheelAcc = 0;
@@ -105,7 +106,7 @@ canvas.addEventListener('click', e => {
   if (a === 'photo') { clearHover(); ui.photo(o.userData.photo); return; }
   world.poke(o, clock.getElapsedTime());
   if (a === 'dvd') enterDvd();
-  else if (a === 'scrap' || a === 'guest' || a === 'letter' || a === 'note') { clearHover(); mode = 'focus'; focusOn = o; ui.open(a === 'note' ? 'n1' : a); }
+  else if (a === 'scrap' || a === 'guest' || a === 'letter' || a === 'note' || a === 'note2') { clearHover(); mode = 'focus'; focusOn = o; ui.open(a === 'note' ? 'n1' : a === 'note2' ? 'n2' : a); }
 });
 let focusOn = null;
 

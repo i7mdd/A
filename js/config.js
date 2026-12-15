@@ -39,4 +39,5 @@ export const CONFIG = {
   ],
   letter: T.letter, ps: T.ps,
   note1: T.note1,
+  note2: T.note2,
 };

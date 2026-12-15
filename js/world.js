@@ -113,6 +113,17 @@ export function buildWorld(renderer, scene, { mobile = false, dvdVideo = null } 
     b = new THREE.Box3().setFromObject(m); const c = b.getCenter(new THREE.Vector3()); m.position.set(-c.x, -b.min.y + .006, -c.z); nt.add(m);
   });
 
+  // letter 2: the black airmail envelope (letter_envelope.glb). The model stands upright, so it is laid flat with the stamps facing up.
+  const nt2 = place(new THREE.Group(), .6, 3.4, .28, 1.25, 'note2', CONFIG.note2.label); nt2.userData.hlI = .07;
+  new GLTFLoader().load('assets/models/letter_envelope.glb', gl => {
+    const m = gl.scene; const dead = [];
+    m.traverse(o => { if (o.isMesh) { if (o.material && o.material.name === 'LetterFREE__0') { dead.push(o); return; } o.castShadow = o.receiveShadow = true; if (o.material.map) o.material.map.anisotropy = 8; o.material.envMapIntensity = .7; } });
+    dead.forEach(o => o.parent.remove(o)); // the paper sheet is inside the closed envelope, never seen
+    const flat = new THREE.Group(); flat.add(m); flat.rotation.x = -Math.PI / 2; // front (+z) -> up, top edge -> away from her
+    let b = new THREE.Box3().setFromObject(flat), sz = b.getSize(new THREE.Vector3()); flat.scale.setScalar(1.15 / Math.max(sz.x, sz.z));
+    b = new THREE.Box3().setFromObject(flat); const c = b.getCenter(new THREE.Vector3()); flat.position.set(-c.x, -b.min.y + .006, -c.z); nt2.add(flat);
+  });
+
   // petals
   const R = rng(21), pg = new THREE.CircleGeometry(.06, 8), pm = [std('#f4a9be', .7, 0, { side: THREE.DoubleSide }), std('#fbd7df', .7, 0, { side: THREE.DoubleSide })];
   const petals = new THREE.Group(); G.add(petals);
