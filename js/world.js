@@ -125,6 +125,16 @@ export function buildWorld(renderer, scene, { mobile = false, dvdVideo = null } 
     b = new THREE.Box3().setFromObject(flat); const c = b.getCenter(new THREE.Vector3()); flat.position.set(-c.x, -b.min.y + .006, -c.z); nt2.add(flat);
   });
 
+  // letter 3: the matte black envelope with the black star seal (black_envelope.glb). The file already lies flat, face up, flap edge away from her.
+  const nt3 = place(new THREE.Group(), -2.1, 3.45, -.3, 1.15, 'note3', CONFIG.note3.label); nt3.userData.hlI = .07;
+  new GLTFLoader().load('assets/models/black_envelope.glb', gl => {
+    const m = gl.scene;
+    m.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; if (o.material.map) o.material.map.anisotropy = 8; o.material.envMapIntensity = .7; } });
+    const flat = new THREE.Group(); flat.add(m);
+    let b = new THREE.Box3().setFromObject(flat), sz = b.getSize(new THREE.Vector3()); flat.scale.setScalar(1.05 / Math.max(sz.x, sz.z));
+    b = new THREE.Box3().setFromObject(flat); const c = b.getCenter(new THREE.Vector3()); flat.position.set(-c.x, -b.min.y + .006, -c.z); nt3.add(flat);
+  });
+
   // MP3 player (mp3_player.glb): lies flat on the table; tapping it plays her voice recording (CONFIG.voice.src), see js/ui.js -> makeVoice
   const mp3 = place(new THREE.Group(), 1.55, .45, -.45, 1.35, 'voice', T.voiceMsg.tip); mp3.userData.hideDvd = true; mp3.userData.hlI = .12;
   const mp3Glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture('255,140,190'), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 })); mp3Glow.scale.set(1.9, 1.9, 1); mp3Glow.position.y = .18; mp3.add(mp3Glow);
