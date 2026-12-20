@@ -111,12 +111,14 @@ export function initUI(cb) {
   const note1 = initNote1({ id: 'n1', text: CONFIG.note1, hook, close: () => closeM() });
   const note2 = initNote1({ id: 'n2', text: CONFIG.note2, hook, close: () => closeM() });
   const note3 = initNote1({ id: 'n3', text: CONFIG.note3, hook, close: () => closeM() });
+  const note4 = initNote1({ id: 'n4', text: CONFIG.note4, hook, close: () => closeM() });
+  const note5 = initNote1({ id: 'n5', text: CONFIG.note5, hook, close: () => closeM() });
   const opening = id => {
-    current = id; $('m').classList.add('on'); ['letter', 'scrap', 'guest', 'n1', 'n2', 'n3'].forEach(k => $(k).classList.remove('show', 'in'));
+    current = id; $('m').classList.add('on'); ['letter', 'scrap', 'guest', 'n1', 'n2', 'n3', 'n4', 'n5'].forEach(k => $(k).classList.remove('show', 'in'));
     $('form').style.display = id === 'guest' ? 'block' : 'none'; const p = $(id); p.classList.add('show'); void p.offsetWidth; requestAnimationFrame(() => p.classList.add('in'));
-    if (id === 'scrap') drawScrap(); if (id === 'guest') drawGuestPhoto(); if (id === 'letter') hook('💌 رتوجتي فتحت رسالتك'); if (id === 'n1') note1.start(); if (id === 'n2') note2.start(); if (id === 'n3') note3.start();
+    if (id === 'scrap') drawScrap(); if (id === 'guest') drawGuestPhoto(); if (id === 'letter') hook('💌 رتوجتي فتحت رسالتك'); if (id === 'n1') note1.start(); if (id === 'n2') note2.start(); if (id === 'n3') note3.start(); if (id === 'n4') note4.start(); if (id === 'n5') note5.start();
   };
-  const closeM = () => { if (!current) return; if (current === 'n1') note1.stop(); if (current === 'n2') note2.stop(); if (current === 'n3') note3.stop(); const p = document.querySelector('.p.show'); if (p) p.classList.remove('in'); current = null; setTimeout(() => { if (!current) $('m').classList.remove('on'); }, 350); cb.onOverlayClose(); };
+  const closeM = () => { if (!current) return; if (current === 'n1') note1.stop(); if (current === 'n2') note2.stop(); if (current === 'n3') note3.stop(); if (current === 'n4') note4.stop(); if (current === 'n5') note5.stop(); const p = document.querySelector('.p.show'); if (p) p.classList.remove('in'); current = null; setTimeout(() => { if (!current) $('m').classList.remove('on'); }, 350); cb.onOverlayClose(); };
   $('m').onclick = e => { if (e.target.id === 'm') closeM(); }; $('x').onclick = closeM;
   addEventListener('keydown', e => { if (e.key === 'Escape') { current ? closeM() : cb.onEject(); } });
 

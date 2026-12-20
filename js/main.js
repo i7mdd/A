@@ -108,7 +108,7 @@ canvas.addEventListener('click', e => {
   world.poke(o, clock.getElapsedTime());
   if (a === 'dvd') enterDvd();
   else if (a === 'voice') ui.voice.toggle();
-  else if (a === 'scrap' || a === 'guest' || a === 'letter' || a === 'note' || a === 'note2' || a === 'note3') { clearHover(); mode = 'focus'; focusOn = o; ui.open(a === 'note' ? 'n1' : a === 'note2' ? 'n2' : a === 'note3' ? 'n3' : a); }
+  else if (a === 'scrap' || a === 'guest' || a === 'letter' || a === 'note' || a === 'note2' || a === 'note3' || a === 'note4' || a === 'note5') { clearHover(); mode = 'focus'; focusOn = o; ui.open(a === 'note' ? 'n1' : /^note\d$/.test(a) ? 'n' + a.slice(4) : a); }
 });
 let focusOn = null;
 

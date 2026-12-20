@@ -135,6 +135,42 @@ export function buildWorld(renderer, scene, { mobile = false, dvdVideo = null } 
     b = new THREE.Box3().setFromObject(flat); const c = b.getCenter(new THREE.Vector3()); flat.position.set(-c.x, -b.min.y + .006, -c.z); nt3.add(flat);
   });
 
+  // letter 4: the little ivory pick-up envelope (PickUpPack_Part_1_Envelope.fbx -> pickup_envelope.glb). The FBX has no materials, so the paper and the rose wax seal are made here.
+  // It lies flat on the table with the flap edge away from her. Words: texts.js -> note4.
+  const nt4 = place(new THREE.Group(), 2.3, 3.85, -.2, 1.55, 'note4', CONFIG.note4.label); nt4.userData.hlI = .08;
+  new GLTFLoader().load('assets/models/pickup_envelope.glb', gl => {
+    const m = gl.scene, paper = std('#f3e5cd', .82, 0, { envMapIntensity: .6 });
+    m.traverse(o => { if (o.isMesh) { o.material = paper; o.castShadow = o.receiveShadow = true; } });
+    // wax seal on the flap tip (model units are metres: the envelope is ~14 mm wide, the tip sits at y -2.05 mm, z 19.2 mm; +x is the face that ends up on top)
+    const wax = std('#c2335a', .32, 0, { clearcoat: 1, clearcoatRoughness: .25, envMapIntensity: .8 });
+    const sealG = new THREE.Group(); sealG.position.set(.0008, -.00205, .01916); sealG.rotation.z = -Math.PI / 2; m.add(sealG);
+    add(sealG, new THREE.CylinderGeometry(.0016, .0018, .0008, 32), wax, 0, 0, 0, { cast: true });
+    add(sealG, new THREE.TorusGeometry(.00145, .00028, 8, 32), wax, 0, .0004, 0, { r: [Math.PI / 2, 0, 0], cast: false });
+    // stand the model on its face: local +x -> up, local +y (flap edge) -> away from her
+    const flat = new THREE.Group(); flat.add(m);
+    flat.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, -1), new THREE.Vector3(-1, 0, 0)));
+    flat.updateMatrixWorld(true);
+    let b = new THREE.Box3().setFromObject(flat), sz = b.getSize(new THREE.Vector3()); flat.scale.setScalar(1.1 / Math.max(sz.x, sz.z));
+    b = new THREE.Box3().setFromObject(flat); const c = b.getCenter(new THREE.Vector3()); flat.position.set(-c.x, -b.min.y + .006, -c.z); nt4.add(flat);
+  });
+
+  // letter 5: a single painted lily ("Lily" by vinish.dev, CC BY 4.0 -> lily_single.glb) standing in a little glass bud vase on the left of the table.
+  // Tapping it opens the same sealed 3D letter as the envelopes. Words: texts.js -> note5.
+  const lil = place(new THREE.Group(), -2.5, 1.0, .3, 1.45, 'note5', CONFIG.note5.label); lil.userData.hideDvd = true; lil.userData.hlI = .1;
+  { const prof = [[0, 0], [.09, 0], [.12, .03], [.13, .1], [.1, .2], [.06, .29], [.055, .33], [.075, .4], [.07, .405], [.048, .34], [.045, .3]];
+    add(lil, lathe(prof), glassMat('#ffe3ec'), 0, 0, 0, { cast: false });
+    add(lil, lathe([[0, .02], [.1, .02], [.112, .1], [.088, .19], [.058, .22], [0, .22]]), std('#cfeef0', .1, 0, { transparent: true, opacity: .3, depthWrite: false }), 0, 0, 0, { cast: false });
+    add(lil, new THREE.CylinderGeometry(.32, .32, 1.5, 10), new THREE.MeshBasicMaterial({ visible: false }), 0, .75, 0, { cast: false }); } // bigger tap area
+  const lilGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture('255,170,205'), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .2 })); lilGlow.scale.set(1.7, 1.7, 1); lilGlow.position.y = .95; lil.add(lilGlow);
+  let lilSway = null;
+  new GLTFLoader().load('assets/models/lily_single.glb', gl => {
+    const m = gl.scene;
+    m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material.map) o.material.map.anisotropy = 8; o.material.envMapIntensity = .75; } });
+    const b = new THREE.Box3().setFromObject(m), k = 1.2 / (b.max.y - b.min.y); m.scale.setScalar(k); m.position.y = -b.min.y * k;
+    lilSway = new THREE.Group(); lilSway.position.y = .08; lilSway.add(m); lil.add(lilSway); // pivot at the foot of the stem, just inside the vase
+  });
+  W.upd.push(t => { if (lilSway) { lilSway.rotation.z = Math.sin(t * 1.1) * .012; lilSway.rotation.x = Math.cos(t * .9) * .01; } });
+
   // MP3 player (mp3_player.glb): lies flat on the table; tapping it plays her voice recording (CONFIG.voice.src), see js/ui.js -> makeVoice
   const mp3 = place(new THREE.Group(), 1.55, .45, -.45, 1.35, 'voice', T.voiceMsg.tip); mp3.userData.hideDvd = true; mp3.userData.hlI = .12;
   const mp3Glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture('255,140,190'), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 })); mp3Glow.scale.set(1.9, 1.9, 1); mp3Glow.position.y = .18; mp3.add(mp3Glow);
