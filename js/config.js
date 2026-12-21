@@ -45,4 +45,5 @@ export const CONFIG = {
   note3: T.note3,
   note4: T.note4,
   note5: T.note5,
+  note6: T.note6,
 };

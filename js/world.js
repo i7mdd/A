@@ -154,22 +154,72 @@ export function buildWorld(renderer, scene, { mobile = false, dvdVideo = null } 
     b = new THREE.Box3().setFromObject(flat); const c = b.getCenter(new THREE.Vector3()); flat.position.set(-c.x, -b.min.y + .006, -c.z); nt4.add(flat);
   });
 
-  // letter 5: a single painted lily ("Lily" by vinish.dev, CC BY 4.0 -> lily_single.glb) standing in a little glass bud vase on the left of the table.
-  // Tapping it opens the same sealed 3D letter as the envelopes. Words: texts.js -> note5.
-  const lil = place(new THREE.Group(), -2.5, 1.0, .3, 1.45, 'note5', CONFIG.note5.label); lil.userData.hideDvd = true; lil.userData.hlI = .1;
-  { const prof = [[0, 0], [.09, 0], [.12, .03], [.13, .1], [.1, .2], [.06, .29], [.055, .33], [.075, .4], [.07, .405], [.048, .34], [.045, .3]];
-    add(lil, lathe(prof), glassMat('#ffe3ec'), 0, 0, 0, { cast: false });
-    add(lil, lathe([[0, .02], [.1, .02], [.112, .1], [.088, .19], [.058, .22], [0, .22]]), std('#cfeef0', .1, 0, { transparent: true, opacity: .3, depthWrite: false }), 0, 0, 0, { cast: false });
-    add(lil, new THREE.CylinderGeometry(.32, .32, 1.5, 10), new THREE.MeshBasicMaterial({ visible: false }), 0, .75, 0, { cast: false }); } // bigger tap area
-  const lilGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture('255,170,205'), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .2 })); lilGlow.scale.set(1.7, 1.7, 1); lilGlow.position.y = .95; lil.add(lilGlow);
-  let lilSway = null;
-  new GLTFLoader().load('assets/models/lily_single.glb', gl => {
-    const m = gl.scene;
-    m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material.map) o.material.map.anisotropy = 8; o.material.envMapIntensity = .75; } });
-    const b = new THREE.Box3().setFromObject(m), k = 1.2 / (b.max.y - b.min.y); m.scale.setScalar(k); m.position.y = -b.min.y * k;
-    lilSway = new THREE.Group(); lilSway.position.y = .08; lilSway.add(m); lil.add(lilSway); // pivot at the foot of the stem, just inside the vase
+  // letter 5: the glowing lilies. glowing_lilies.py (pygame ASCII-art lilies in smoke, by diamondart.dev) is baked into assets/media/glowing_lilies.mp4 (4 s intro, then it loops seamlessly from 4.0 s).
+  // It plays on a little standing screen on the left of the table. Tap it -> sealed letter 5. Words: texts.js -> note5.
+  const lil = place(new THREE.Group(), -2.5, 1.0, .3, 1.45, 'note5', CONFIG.note5.label); lil.userData.hideDvd = true; lil.userData.hlI = .08;
+  const lv = document.createElement('video'); lv.src = 'assets/media/glowing_lilies.mp4'; lv.muted = true; lv.loop = false; lv.playsInline = true; lv.preload = 'auto'; lv.setAttribute('playsinline', '');
+  const lvTex = new THREE.VideoTexture(lv); lvTex.colorSpace = THREE.SRGBColorSpace;
+  const lvPlay = () => { if (lv.paused) lv.play().catch(() => { }); };
+  lvPlay(); addEventListener('pointerdown', lvPlay, { capture: true }); document.addEventListener('visibilitychange', lvPlay);
+  W.upd.push(() => { if (lv.duration && lv.currentTime > lv.duration - .1) { lv.currentTime = 4; lvPlay(); } });
+  { const SW = .72, SH = SW * 16 / 9, dark = std('#1c1218', .45, .25);
+    add(lil, rb(.7, .06, .42, .02), std('#2a1822', .5, .2), 0, .03, 0);                    // foot
+    const stand = new THREE.Group(); stand.position.set(0, .06, 0); stand.rotation.x = -.1; lil.add(stand); // leans back a little
+    add(stand, rb(SW + .1, SH + .1, .06, .03), dark, 0, (SH + .1) / 2, 0);                  // bezel
+    const scr = new THREE.Mesh(new THREE.PlaneGeometry(SW, SH), new THREE.MeshBasicMaterial({ map: lvTex, toneMapped: false })); scr.position.set(0, (SH + .1) / 2, .032); stand.add(scr);
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture('255,100,170'), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .3 })); halo.scale.set(SW * 2.5, SH * 1.5, 1); halo.position.set(0, (SH + .1) / 2, -.06); halo.raycast = () => { }; stand.add(halo);
+    const lp = new THREE.PointLight('#ff7ab8', .9, 3.2); lp.position.set(0, SH * .6, .55); stand.add(lp);
+    add(lil, new THREE.BoxGeometry(SW + .3, SH + .3, .6), new THREE.MeshBasicMaterial({ visible: false }), 0, (SH + .2) / 2, 0, { cast: false }); } // bigger tap area
+
+  // letter 6: the gift box (gift_box_split.glb = "Gift Box" by Elias, CC BY 4.0, split into body + lid). Tap it: the lid pops off, a whole sky of little stars pours out of the box, then the sealed letter opens. Words: texts.js -> note6.
+  const gift = place(new THREE.Group(), -.6, 4.0, .35, 1.6, 'note6', CONFIG.note6.label); gift.userData.hlI = .07;
+  const gIn = new THREE.Group(); gIn.scale.setScalar(.8); gift.add(gIn);
+  const GS = { open: false, t0: 0, now: 0 }; let lidPv = null;
+  add(gift, new THREE.BoxGeometry(1.15, 1.35, 1.15), new THREE.MeshBasicMaterial({ visible: false }), 0, .62, 0, { cast: false }); // tap area
+  new GLTFLoader().load('assets/models/gift_box_split.glb', gl => {
+    const m = gl.scene; m.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.material.envMapIntensity = .8; } });
+    const body = m.getObjectByName('body'), lid = m.getObjectByName('lid');
+    lidPv = new THREE.Group(); lidPv.rotation.order = 'YXZ'; lidPv.position.set(0, .87, 0); lid.position.set(0, -.87, 0); lidPv.add(lid); gIn.add(body, lidPv);
   });
-  W.upd.push(t => { if (lilSway) { lilSway.rotation.z = Math.sin(t * 1.1) * .012; lilSway.rotation.x = Math.cos(t * .9) * .01; } });
+  { // inside of the box: floor + a golden glow that wakes up when the lid comes off
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(1.18, 1.18), new THREE.MeshStandardMaterial({ color: '#3a1030', emissive: '#4a1238', roughness: .9, side: THREE.DoubleSide })); floor.rotation.x = -Math.PI / 2; floor.position.y = .06; gIn.add(floor);
+    const bed = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture('255,170,215'), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 })); bed.scale.set(1.9, 1.9, 1); bed.position.y = .95; gIn.add(bed);
+    const gl2 = new THREE.PointLight('#ffa8d4', 0, 3.4); gl2.position.set(0, 1.1, 0); gIn.add(gl2);
+    // the stars: lots of little copies of the big pink "رتوجتيي is the best" star (assets/img/star.png), all hidden inside the box until it opens. Own tiny shader = per-star fade, size and spin.
+    const SN = 420, stex = new THREE.TextureLoader().load('assets/img/star.png'); stex.colorSpace = THREE.SRGBColorSpace; stex.anisotropy = 4;
+    const pos = new Float32Array(SN * 3), alp = new Float32Array(SN), siz = new Float32Array(SN), rot = new Float32Array(SN), base = [];
+    const R = rng(77); for (let i = 0; i < SN; i++) { const a = R() * Math.PI * 2, r = Math.sqrt(R()) * .5; siz[i] = .13 + R() * .15; base.push({ bx: Math.cos(a) * r, bz: Math.sin(a) * r, by: .12 + R() * .7, H: .3 + R() * 1.5, sp: .1 + R() * .22, ph: R(), dl: R() * .9, tw: R() * 6, spin: (R() - .5) * 2.2 }); }
+    const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); sg.setAttribute('aA', new THREE.BufferAttribute(alp, 1)); sg.setAttribute('aS', new THREE.BufferAttribute(siz, 1)); sg.setAttribute('aR', new THREE.BufferAttribute(rot, 1));
+    const sMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { map: { value: stex }, uScale: { value: 400 } },
+      vertexShader: 'attribute float aA; attribute float aS; attribute float aR; varying float vA; varying float vR; uniform float uScale; void main(){ vA=aA; vR=aR; vec4 mv=modelViewMatrix*vec4(position,1.0); gl_PointSize=aS*uScale/-mv.z; gl_Position=projectionMatrix*mv; }',
+      fragmentShader: 'uniform sampler2D map; varying float vA; varying float vR; void main(){ vec2 p=gl_PointCoord-.5; float c=cos(vR), s=sin(vR); p=vec2(c*p.x-s*p.y, s*p.x+c*p.y)+.5; if(p.x<0.||p.x>1.||p.y<0.||p.y>1.) discard; vec4 t=texture2D(map, vec2(p.x,1.-p.y)); gl_FragColor=vec4(t.rgb*(.8+.4*vA), t.a*vA); if(gl_FragColor.a<.01) discard;\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n }' });
+    const stars = new THREE.Points(sg, sMat); stars.frustumCulled = false; stars.raycast = () => { }; bed.raycast = () => { }; gIn.add(stars); // glows + stars are not clickable (only the box is)
+    const bs = new THREE.Vector2();
+    const sm = x => x * x * (3 - 2 * x), cl = x => Math.min(1, Math.max(0, x));
+    W.upd.push(t => {
+      GS.now = t; const ts = GS.open ? t - GS.t0 : -1, ok = GS.open ? sm(cl(ts / .9)) : 0;
+      bed.material.opacity = ok * (.5 + .08 * Math.sin(t * 2)); gl2.intensity = ok * 1.1;
+      for (let i = 0; i < SN; i++) {
+        const s = base[i], go = ts - s.dl, k = i * 3;
+        if (go <= 0) { pos[k] = s.bx; pos[k + 1] = s.by; pos[k + 2] = s.bz; alp[i] = 0; continue; }
+        const u = go * s.sp + s.ph, p = u - Math.floor(u), e = 1 - (1 - p) * (1 - p), spread = 1 + p * .9, w = Math.sin(u * 6.283 + s.tw) * .06 * p;
+        pos[k] = s.bx * spread + w; pos[k + 1] = s.by + (.95 + s.H - s.by) * e; pos[k + 2] = s.bz * spread + Math.cos(u * 6.283 + s.tw) * .06 * p;
+        const b = Math.pow(Math.sin(Math.PI * p), .6) * (.72 + .28 * Math.sin(t * 5 + s.tw * 3)) * cl(go / .4);
+        alp[i] = Math.min(1, b * 1.15); rot[i] = s.tw + go * s.spin + Math.sin(t * 1.5 + s.tw) * .25;
+      }
+      sg.attributes.position.needsUpdate = true; sg.attributes.aA.needsUpdate = true; sg.attributes.aR.needsUpdate = true; renderer.getDrawingBufferSize(bs); sMat.uniforms.uScale.value = bs.y * .5;
+      if (lidPv) { // lid: little shake -> lifts up -> flies to the right and lands on its side next to the box
+        let x = 0, y = .87, rz = 0, ry = 0;
+        if (ts >= 0) {
+          if (ts < .3) { rz = Math.sin(ts * 55) * .035 * (ts / .3); }
+          else if (ts < .85) { const e2 = 1 - Math.pow(1 - (ts - .3) / .55, 3); y = .87 + .55 * e2; rz = -.18 * e2; }
+          else { const u = Math.min(1, (ts - .85) / .75), e3 = sm(u); x = .78 * e3; y = 1.42 + (.66 - 1.42) * u * u + Math.sin(Math.PI * u) * .3; rz = -.18 + (-Math.PI / 2 + .18) * e3; ry = .28 * e3; if (u >= 1) { const q = ts - 1.6; y = .66 + Math.max(0, Math.sin(q * 14)) * .05 * Math.exp(-q * 7); } }
+        }
+        lidPv.position.set(x, y, 0); lidPv.rotation.set(0, ry, rz);
+      }
+    });
+  }
+  W.giftOpen = () => { if (GS.open) return 250; GS.open = true; GS.t0 = GS.now; return 1750; }; // returns how long (ms) to wait before the letter opens
 
   // MP3 player (mp3_player.glb): lies flat on the table; tapping it plays her voice recording (CONFIG.voice.src), see js/ui.js -> makeVoice
   const mp3 = place(new THREE.Group(), 1.55, .45, -.45, 1.35, 'voice', T.voiceMsg.tip); mp3.userData.hideDvd = true; mp3.userData.hlI = .12;
