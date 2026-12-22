@@ -1,7 +1,7 @@
 // DOM layer: intro, music, overlays (letter / scrapbook / guestbook), DVD controls.
-import { CONFIG } from './config.js';
-import { guestFirst, reply as RP, voiceMsg } from './texts.js';
-import { initNote1 } from './note1.js';
+import { CONFIG } from './config.js?v=3';
+import { guestFirst, reply as RP, voiceMsg } from './texts.js?v=3';
+import { initNote1 } from './note1.js?v=3';
 const $ = id => document.getElementById(id);
 
 /* ---------- intro: the envelope opens and roses fill the screen ---------- */
@@ -104,7 +104,7 @@ export function initUI(cb) {
   $('pp').onclick = () => { music.toggle(); };
 
   // intro: login -> fake hack -> lily bouquet -> room
-  import('./intro.js').then(m => m.runIntro({ music, hook, done: () => { document.body.classList.add('opened'); cb.onIntroDone(); } }));
+  import('./intro.js?v=3').then(m => m.runIntro({ music, hook, done: () => { document.body.classList.add('opened'); cb.onIntroDone(); } }));
 
   // overlays
   let current = null;

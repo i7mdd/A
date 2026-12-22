@@ -148,8 +148,8 @@ body.flick #gate,body.flick #err{animation:flk .12s steps(2) infinite}@keyframes
 #hk{height:100%;overflow:hidden;font-size:clamp(11px,2.1vw,15px)}.hl{white-space:pre-wrap;word-break:break-all;text-shadow:0 0 6px #3dff7a99}.hl .rd{color:#ff3b4a;text-shadow:0 0 8px #ff3b4a}.hl .dm{color:#1f9e4a}
 #hack.glitch{animation:gl .25s steps(3);text-shadow:3px 0 #f0f,-3px 0 #0ff}@keyframes gl{0%{transform:translate(-6px,2px) skewX(3deg)}33%{transform:translate(8px,-3px)}66%{transform:translate(-3px,4px) skewX(-4deg)}}
 /* bouquet */
-#lilyw{position:fixed;inset:0;z-index:80;display:none;background:#05030a;opacity:0;transition:opacity 1.3s}#lilyw.on{display:block}#lilyw.vis{opacity:1}
-#lilyc{position:absolute;inset:0;width:100%;height:100%;display:block}
+#lilyw{position:fixed;inset:0;z-index:80;display:none;background:#050505;opacity:0;transition:opacity 1.3s}#lilyw.on{display:block}#lilyw.vis{opacity:1}
+#lilyv{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:contain;background:#050505}
 #lcap{position:absolute;left:0;right:0;bottom:9%;text-align:center;color:#ffe3ee;font:700 clamp(22px,4.2vw,36px)/1.5 'Aref Ruqaa','Tajawal',serif;direction:rtl;opacity:0;transition:opacity .9s;text-shadow:0 2px 18px #ff4f86aa,0 0 3px #000}#lcap.on{opacity:1}#lcap small{font-size:.7em;color:#ffb3cf}
 
 body:not(.ready) .pill,body:not(.ready) #hint,body:not(.ready) #tip{opacity:0!important;visibility:hidden!important}

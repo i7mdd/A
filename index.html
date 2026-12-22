@@ -21,7 +21,7 @@
   <div id="gd"><i></i><i></i><i></i><i></i></div>
   <div id="kp"><button data-n="1">1</button><button data-n="2">2</button><button data-n="3">3</button><button data-n="4">4</button><button data-n="5">5</button><button data-n="6">6</button><button data-n="7">7</button><button data-n="8">8</button><button data-n="9">9</button><button class="gh" tabindex="-1"></button><button data-n="0">0</button><button data-n="x" aria-label="مسح">&#9003;</button></div>
 </div>
-<div id="lilyw"><video id="lilyv" src="assets/media/lily_bouquet.mp4" muted playsinline preload="auto"></video><div id="lcap"></div></div>
+<div id="lilyw"><video id="lilyv" src="assets/media/lily_bouquet.mp4?v=3" muted playsinline preload="auto"></video><div id="lcap"></div></div>
 
 <div class="pill" id="pill"><span class="note">♪</span><span class="ttl">♪ أغنيتنا</span><button id="pp" aria-label="تشغيل الموسيقى">▶</button></div>
 <div id="vbar" dir="rtl" aria-live="polite"><span class="vi">🎙</span><div class="vm"><span id="vlab"></span><div id="vtrk"><i id="vfill"></i></div></div><span id="vtm"></span><button id="vpp" aria-label="تشغيل التسجيل">▶</button></div>
@@ -239,7 +239,7 @@
 const go=()=>{if(isFull())return;const f=e.requestFullscreen||e.webkitRequestFullscreen||e.msRequestFullscreen;if(!f)return;try{const p=f.call(e,{navigationUI:'hide'});p&&p.catch&&p.catch(()=>{})}catch(x){}};
 ['pointerdown','touchend','click','keydown'].forEach(t=>addEventListener(t,go,{capture:true,passive:true}));})();
 </script>
-<script type="module" src="js/main.js"></script>
+<script type="module" src="js/main.js?v=3"></script>
 <script type="module">
 import { CONFIG } from './js/config.js';
 document.getElementById('lbody').innerHTML = CONFIG.letter.trim().split(/\n+/).map(p => '<p>' + p.replace(/[<>&]/g, '') + '</p>').join('');

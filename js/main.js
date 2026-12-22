@@ -3,9 +3,9 @@ import { EffectComposer } from './vendor/postprocessing/EffectComposer.js';
 import { RenderPass } from './vendor/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from './vendor/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from './vendor/postprocessing/OutputPass.js';
-import { buildWorld } from './world.js';
-import { initUI } from './ui.js';
-import { CONFIG } from './config.js';
+import { buildWorld } from './world.js?v=3';
+import { initUI } from './ui.js?v=3';
+import { CONFIG } from './config.js?v=3';
 
 ['32px Tajawal', '700 32px Tajawal', '28px Tajawal'].forEach(f => document.fonts && document.fonts.load(f, 'رتوجتي'));
 const mobile = matchMedia('(pointer:coarse)').matches || innerWidth < 700;

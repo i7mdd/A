@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from './vendor/RoomEnvironment.js';
-import * as M from './models.js';
-import { std, add, rb, lathe, glassMat, PAL } from './models.js';
-import { IPodOS } from './ipod.js';
+import * as M from './models.js?v=3';
+import { std, add, rb, lathe, glassMat, PAL } from './models.js?v=3';
+import { IPodOS } from './ipod.js?v=3';
 import { MeshoptDecoder } from './vendor/meshopt_decoder.module.js';
 import { GLTFLoader } from './vendor/loaders/GLTFLoader.js';
-import { canvasTex, wallTexture, floorTexture, glowTexture, makePhoto, photoCanvas, onReady, rng } from './art.js';
-import { CONFIG } from './config.js';
-import * as T from './texts.js';
+import { canvasTex, wallTexture, floorTexture, glowTexture, makePhoto, photoCanvas, onReady, rng } from './art.js?v=3';
+import { CONFIG } from './config.js?v=3';
+import * as T from './texts.js?v=3';
 
 const ease = t => 1 - Math.pow(1 - t, 3);
 const back = t => { const c = 1.70158; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
@@ -219,6 +219,8 @@ export function buildWorld(renderer, scene, { mobile = false, dvdVideo = null } 
       }
     });
   }
+  const GIFT_HIDDEN = true; // hidden for now: flip to false to bring the gift box (letter 6) back
+  if (GIFT_HIDDEN) { gift.visible = false; W.acts.splice(W.acts.indexOf(gift), 1); }
   W.giftOpen = () => { if (GS.open) return 250; GS.open = true; GS.t0 = GS.now; return 1750; }; // returns how long (ms) to wait before the letter opens
 
   // MP3 player (mp3_player.glb): lies flat on the table; tapping it plays her voice recording (CONFIG.voice.src), see js/ui.js -> makeVoice
