@@ -1,5 +1,5 @@
 // All the personal bits live here. (The WORDS live in js/texts.js)
-import * as T from './texts.js?v=3';
+import * as T from './texts.js?v=4';
 export const CONFIG = {
   dvdVideo: null,
   gateCode: '1313',

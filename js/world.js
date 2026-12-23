@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from './vendor/RoomEnvironment.js';
-import * as M from './models.js?v=3';
-import { std, add, rb, lathe, glassMat, PAL } from './models.js?v=3';
-import { IPodOS } from './ipod.js?v=3';
+import * as M from './models.js?v=4';
+import { std, add, rb, lathe, glassMat, PAL } from './models.js?v=4';
+import { IPodOS } from './ipod.js?v=4';
 import { MeshoptDecoder } from './vendor/meshopt_decoder.module.js';
 import { GLTFLoader } from './vendor/loaders/GLTFLoader.js';
-import { canvasTex, wallTexture, floorTexture, glowTexture, makePhoto, photoCanvas, onReady, rng } from './art.js?v=3';
-import { CONFIG } from './config.js?v=3';
-import * as T from './texts.js?v=3';
+import { canvasTex, wallTexture, floorTexture, glowTexture, makePhoto, photoCanvas, onReady, rng } from './art.js?v=4';
+import { CONFIG } from './config.js?v=4';
+import * as T from './texts.js?v=4';
 
 const ease = t => 1 - Math.pow(1 - t, 3);
 const back = t => { const c = 1.70158; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
@@ -186,9 +186,9 @@ export function buildWorld(renderer, scene, { mobile = false, dvdVideo = null } 
     const bed = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture('255,170,215'), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 })); bed.scale.set(1.9, 1.9, 1); bed.position.y = .95; gIn.add(bed);
     const gl2 = new THREE.PointLight('#ffa8d4', 0, 3.4); gl2.position.set(0, 1.1, 0); gIn.add(gl2);
     // the stars: lots of little copies of the big pink "رتوجتيي is the best" star (assets/img/star.png), all hidden inside the box until it opens. Own tiny shader = per-star fade, size and spin.
-    const SN = 420, stex = new THREE.TextureLoader().load('assets/img/star.png'); stex.colorSpace = THREE.SRGBColorSpace; stex.anisotropy = 4;
+    const SN = 320, stex = new THREE.TextureLoader().load('assets/img/star.png'); stex.colorSpace = THREE.SRGBColorSpace; stex.anisotropy = 4;
     const pos = new Float32Array(SN * 3), alp = new Float32Array(SN), siz = new Float32Array(SN), rot = new Float32Array(SN), base = [];
-    const R = rng(77); for (let i = 0; i < SN; i++) { const a = R() * Math.PI * 2, r = Math.sqrt(R()) * .5; siz[i] = .13 + R() * .15; base.push({ bx: Math.cos(a) * r, bz: Math.sin(a) * r, by: .12 + R() * .7, H: .3 + R() * 1.5, sp: .1 + R() * .22, ph: R(), dl: R() * .9, tw: R() * 6, spin: (R() - .5) * 2.2 }); }
+    const R = rng(77); for (let i = 0; i < SN; i++) { const a = R() * Math.PI * 2, r = Math.sqrt(R()) * .5; siz[i] = .24 + R() * .22; base.push({ bx: Math.cos(a) * r, bz: Math.sin(a) * r, by: .12 + R() * .7, H: .3 + R() * 1.5, sp: .08 + R() * .14, ph: R(), dl: R() * 1.8, tw: R() * 6, spin: (R() - .5) * 2.2 }); }
     const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); sg.setAttribute('aA', new THREE.BufferAttribute(alp, 1)); sg.setAttribute('aS', new THREE.BufferAttribute(siz, 1)); sg.setAttribute('aR', new THREE.BufferAttribute(rot, 1));
     const sMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { map: { value: stex }, uScale: { value: 400 } },
       vertexShader: 'attribute float aA; attribute float aS; attribute float aR; varying float vA; varying float vR; uniform float uScale; void main(){ vA=aA; vR=aR; vec4 mv=modelViewMatrix*vec4(position,1.0); gl_PointSize=aS*uScale/-mv.z; gl_Position=projectionMatrix*mv; }',
@@ -219,9 +219,9 @@ export function buildWorld(renderer, scene, { mobile = false, dvdVideo = null } 
       }
     });
   }
-  const GIFT_HIDDEN = true; // hidden for now: flip to false to bring the gift box (letter 6) back
+  const GIFT_HIDDEN = false; // set true to hide the gift box (letter 6)
   if (GIFT_HIDDEN) { gift.visible = false; W.acts.splice(W.acts.indexOf(gift), 1); }
-  W.giftOpen = () => { if (GS.open) return 250; GS.open = true; GS.t0 = GS.now; return 1750; }; // returns how long (ms) to wait before the letter opens
+  W.giftOpen = () => { if (GS.open) return 250; GS.open = true; GS.t0 = GS.now; return 4800; }; // returns how long (ms) to wait before the letter opens
 
   // MP3 player (mp3_player.glb): lies flat on the table; tapping it plays her voice recording (CONFIG.voice.src), see js/ui.js -> makeVoice
   const mp3 = place(new THREE.Group(), 1.55, .45, -.45, 1.35, 'voice', T.voiceMsg.tip); mp3.userData.hideDvd = true; mp3.userData.hlI = .12;

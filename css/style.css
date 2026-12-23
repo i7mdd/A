@@ -338,11 +338,27 @@ body:not(.ready) #vbar{display:none}
 #n5 .fl-f{background:var(--noise),linear-gradient(180deg,#e9f3e0,#c9ddbd)}
 #n5 .fl-b{background:radial-gradient(circle at 50% 28%,#fff 0,#fff0 60%),repeating-linear-gradient(135deg,#f6d3df 0 2px,#fdeef3 2px 9px)}
 
-/* LETTER 6 — the gift box: midnight-blue envelope sprinkled with stars, star seal; same opening as letter 1 */
-#n6 .e-star,#n6 .ly-star{display:none}
-#n6 .e-back{background:var(--noise),linear-gradient(180deg,#2c2f6b,#171a47);box-shadow:0 20px 40px #0a0b2a88,inset 0 0 0 1px #ffffff33}
-#n6 .e-pl{background:var(--noise),linear-gradient(100deg,#343878,#1e2255)}
-#n6 .e-pr{background:var(--noise),linear-gradient(260deg,#323676,#1c2052)}
-#n6 .e-pb{background:var(--noise),linear-gradient(0deg,#1d2150,#3a3f86)}
-#n6 .fl-f{background:var(--noise),linear-gradient(180deg,#3b3f86,#252962)}
-#n6 .fl-b{background:radial-gradient(circle at 50% 28%,#ffffff55 0,#fff0 60%),repeating-linear-gradient(135deg,#1f2353 0 2px,#2c3070 2px 9px)}
+/* LETTER 6 — the gift box: pink crayon paper drawn like star.png, with the star itself as seal + sticker */
+#n6{--ink:#a80f5e;--crayon:repeating-linear-gradient(104deg,#ffffff00 0 5px,#ffffff55 5px 7px,#ffffff00 7px 13px);--pbg:var(--crayon),url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20170%20170%27%20fill%3D%27none%27%20stroke%3D%27%23b81668%27%20stroke-opacity%3D%27.2%27%20stroke-width%3D%273%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M30%2040C10%2026%2018%2012%2030%2024c12-12%2020%202%200%2016zM92%2070q2%2012%2012%2014-10%202-12%2014-2-12-12-14%2010-2%2012-14zM40%20130q2%208%208%2010-6%202-8%2010-2-8-8-10%206-2%208-10zM130%2024l8%2010M146%2018l3%2012%27/%3E%3C/svg%3E"),linear-gradient(180deg,#ffd9ee,#ffc4e4);}
+#n6 .e-star,#n6 .ly-seal,#n6 .ly-c{display:none}
+#n6 .e-back{background:var(--crayon),linear-gradient(180deg,#f36cb4,#d9348c);box-shadow:0 20px 40px #6d0f4466,inset 0 0 0 4px #b81668}
+#n6 .e-pl,#n6 .e-pr,#n6 .e-pb{background:var(--crayon),linear-gradient(180deg,#ffc9e6,#ff9fd2)}
+#n6 .e-pr{background:var(--crayon),linear-gradient(180deg,#ffbfe1,#fb93cb)}
+#n6 .e-pb{background:var(--crayon),linear-gradient(0deg,#ff94cc,#ffd3ec)}
+#n6 .fl-f{background:var(--crayon),linear-gradient(180deg,#ffd6ed,#ff8cc8)}
+#n6 .fl-b{background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20170%20170%27%20fill%3D%27none%27%20stroke%3D%27%23b81668%27%20stroke-width%3D%273%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M30%2040C10%2026%2018%2012%2030%2024c12-12%2020%202%200%2016zM92%2070q2%2012%2012%2014-10%202-12%2014-2-12-12-14%2010-2%2012-14zM40%20130q2%208%208%2010-6%202-8%2010-2-8-8-10%206-2%208-10zM130%2024l8%2010M146%2018l3%2012%27/%3E%3C/svg%3E"),var(--crayon),linear-gradient(180deg,#ffe3f3,#ffc4e4)}
+#n6 .e-seal{--S:clamp(110px,32vw,150px)}
+#n6 .e-seal .sl,#n6 .e-seal .sr{-webkit-mask:none;mask:none;background:url(../assets/img/star.png) center/contain no-repeat;box-shadow:none}
+#n6 .e-seal .sl::before,#n6 .e-seal .sr::before,#n6 .e-seal b,#n6 .e-seal::after,#n6 .e-seal .sh{display:none}
+#n6 .pn .b{background:var(--crayon),linear-gradient(180deg,#ffb5dc,#ff9fd2)}
+#n6 .pn .b em{color:var(--ink)}
+#n6 .sheet{box-shadow:0 26px 60px #6d0f4466,inset 0 0 0 5px #c4207a}
+#n6 .sheet::before{inset:10px;border:2px solid #c4207a;border-radius:4px}
+#n6 .sheet::after{inset:17px;border:1.5px dashed #d9458f}
+#n6 .ly-title{padding-top:30px}
+#n6 .ly-title .orn{height:34px;font-size:0;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2060%2040%27%20fill%3D%27none%27%20stroke%3D%27%23b81668%27%20stroke-width%3D%273%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M8%2034%204%208l14%2011L30%204l12%2015L56%208l-4%2026z%27/%3E%3C/svg%3E") center/contain no-repeat}
+#n6 .ly-title h2{background:none;-webkit-text-fill-color:var(--ink);color:var(--ink);animation:none;filter:none}
+#n6 .ly-title h2::after{content:'';display:block;width:55%;height:3px;margin:0 auto;border-radius:50%;background:var(--ink);transform:rotate(-2deg)}
+#n6 .ly-body{top:136px;bottom:38px;scrollbar-color:#c4207a transparent}
+#n6 .ly-body p,#n6 .ly-body .sig,#n6 .ly-more{color:var(--ink)}
+#n6 .ly-star{left:-26px;top:-36px;width:clamp(100px,27vw,136px)}

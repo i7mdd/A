@@ -2,7 +2,7 @@
 // (no downloadable GLB assets were reachable from the build environment - see README).
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from './vendor/RoundedBoxGeometry.js';
-import { canvasTex, rng, glowTexture, discTexture, coverTexture, makePhoto } from './art.js?v=3';
+import { canvasTex, rng, glowTexture, discTexture, coverTexture, makePhoto } from './art.js?v=4';
 export const discTex = () => discTexture();
 
 export const PAL = { cream: '#f7ecdc', warm: '#fff6ea', pink: '#f2bccb', rose: '#e58fab', peach: '#f4c9a8', sage: '#a9c4a0', sageD: '#7fa17a', brown: '#b58f72', lav: '#cbbbe8', lavD: '#a58fd6' };

@@ -210,20 +210,20 @@
         <div class="e-back"></div>
         <div class="e-pl"></div><div class="e-pr"></div><div class="e-pb"></div>
         <div class="e-flap"><i class="fl-b"></i><i class="fl-f"></i></div>
-        <img class="e-star" src="assets/img/star_sticker.png" alt="">
-        <div class="e-seal"><span class="sh"></span><i class="sl"><b>✦</b></i><i class="sr"><b>✦</b></i><span class="flash"></span></div>
+        <img class="e-star" src="assets/img/star.png" alt="">
+        <div class="e-seal"><span class="sh"></span><i class="sl"><b>♡</b></i><i class="sr"><b>♡</b></i><span class="flash"></span></div>
       </div>
       <div class="n1-paper">
         <div class="pn pn1"><i class="f"></i><i class="b"></i></div>
         <div class="pn pn2"><i class="f"></i><i class="b"></i></div>
         <div class="pn pn3"><i class="f"></i><i class="b"><em>♡</em></i></div>
         <div class="sheet"></div>
-        <i class="ly ly-c c1">✦</i><i class="ly ly-c c2">✦</i><i class="ly ly-c c3">✦</i><i class="ly ly-c c4">✦</i>
-        <div class="ly ly-title"><span class="orn">✦ ♡ ✦</span><h2 id="n6t"></h2></div>
+        <i class="ly ly-c c1">♡</i><i class="ly ly-c c2">♡</i><i class="ly ly-c c3">♡</i><i class="ly ly-c c4">♡</i>
+        <div class="ly ly-title"><span class="orn">♡ ♡ ♡</span><h2 id="n6t"></h2></div>
         <div class="ly ly-body" id="n6b"></div>
         <span class="ly ly-more">⌄</span>
-        <div class="ly ly-seal"><i>✦</i></div>
-        <img class="ly ly-star" src="assets/img/star_sticker.png" alt="">
+        <div class="ly ly-seal"><i>♡</i></div>
+        <img class="ly ly-star" src="assets/img/star.png" alt="">
         <i class="ly ly-gloss"></i>
       </div>
       <button class="n1-go" id="n6go" aria-label="افتحي الرسالة"></button>
@@ -239,7 +239,7 @@
 const go=()=>{if(isFull())return;const f=e.requestFullscreen||e.webkitRequestFullscreen||e.msRequestFullscreen;if(!f)return;try{const p=f.call(e,{navigationUI:'hide'});p&&p.catch&&p.catch(()=>{})}catch(x){}};
 ['pointerdown','touchend','click','keydown'].forEach(t=>addEventListener(t,go,{capture:true,passive:true}));})();
 </script>
-<script type="module" src="js/main.js?v=3"></script>
+<script type="module" src="js/main.js?v=4"></script>
 <script type="module">
 import { CONFIG } from './js/config.js';
 document.getElementById('lbody').innerHTML = CONFIG.letter.trim().split(/\n+/).map(p => '<p>' + p.replace(/[<>&]/g, '') + '</p>').join('');
