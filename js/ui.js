@@ -1,7 +1,7 @@
 // DOM layer: intro, music, overlays (letter / scrapbook / guestbook), DVD controls.
-import { CONFIG } from './config.js?v=4';
-import { guestFirst, reply as RP, voiceMsg } from './texts.js?v=4';
-import { initNote1 } from './note1.js?v=4';
+import { CONFIG } from './config.js?v=7';
+import { guestFirst, reply as RP, voiceMsg } from './texts.js?v=7';
+import { initNote1 } from './note1.js?v=7';
 const $ = id => document.getElementById(id);
 
 /* ---------- intro: the envelope opens and roses fill the screen ---------- */
@@ -104,7 +104,7 @@ export function initUI(cb) {
   $('pp').onclick = () => { music.toggle(); };
 
   // intro: login -> fake hack -> lily bouquet -> room
-  import('./intro.js?v=4').then(m => m.runIntro({ music, hook, done: () => { document.body.classList.add('opened'); cb.onIntroDone(); } }));
+  import('./intro.js?v=7').then(m => m.runIntro({ music, hook, done: () => { document.body.classList.add('opened'); cb.onIntroDone(); } }));
 
   // overlays
   let current = null;
@@ -114,12 +114,13 @@ export function initUI(cb) {
   const note4 = initNote1({ id: 'n4', text: CONFIG.note4, hook, close: () => closeM() });
   const note5 = initNote1({ id: 'n5', text: CONFIG.note5, hook, close: () => closeM() });
   const note6 = initNote1({ id: 'n6', text: CONFIG.note6, hook, close: () => closeM() });
+  const note7 = initNote1({ id: 'n7', text: CONFIG.note7, hook, close: () => closeM() });
   const opening = id => {
-    current = id; $('m').classList.add('on'); ['letter', 'scrap', 'guest', 'n1', 'n2', 'n3', 'n4', 'n5', 'n6'].forEach(k => $(k).classList.remove('show', 'in'));
+    current = id; $('m').classList.add('on'); ['letter', 'scrap', 'guest', 'n1', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7'].forEach(k => $(k).classList.remove('show', 'in'));
     $('form').style.display = id === 'guest' ? 'block' : 'none'; const p = $(id); p.classList.add('show'); void p.offsetWidth; requestAnimationFrame(() => p.classList.add('in'));
-    if (id === 'scrap') drawScrap(); if (id === 'guest') drawGuestPhoto(); if (id === 'letter') hook('💌 رتوجتي فتحت رسالتك'); if (id === 'n1') note1.start(); if (id === 'n2') note2.start(); if (id === 'n3') note3.start(); if (id === 'n4') note4.start(); if (id === 'n5') note5.start(); if (id === 'n6') note6.start();
+    if (id === 'scrap') drawScrap(); if (id === 'guest') drawGuestPhoto(); if (id === 'letter') hook('💌 رتوجتي فتحت رسالتك'); if (id === 'n1') note1.start(); if (id === 'n2') note2.start(); if (id === 'n3') note3.start(); if (id === 'n4') note4.start(); if (id === 'n5') note5.start(); if (id === 'n6') note6.start(); if (id === 'n7') note7.start();
   };
-  const closeM = () => { if (!current) return; if (current === 'n1') note1.stop(); if (current === 'n2') note2.stop(); if (current === 'n3') note3.stop(); if (current === 'n4') note4.stop(); if (current === 'n5') note5.stop(); if (current === 'n6') note6.stop(); const p = document.querySelector('.p.show'); if (p) p.classList.remove('in'); current = null; setTimeout(() => { if (!current) $('m').classList.remove('on'); }, 350); cb.onOverlayClose(); };
+  const closeM = () => { if (!current) return; if (current === 'n1') note1.stop(); if (current === 'n2') note2.stop(); if (current === 'n3') note3.stop(); if (current === 'n4') note4.stop(); if (current === 'n5') note5.stop(); if (current === 'n6') note6.stop(); if (current === 'n7') note7.stop(); const p = document.querySelector('.p.show'); if (p) p.classList.remove('in'); current = null; setTimeout(() => { if (!current) $('m').classList.remove('on'); }, 350); cb.onOverlayClose(); };
   $('m').onclick = e => { if (e.target.id === 'm') closeM(); }; $('x').onclick = closeM;
   addEventListener('keydown', e => { if (e.key === 'Escape') { current ? closeM() : cb.onEject(); } });
 

@@ -3,9 +3,9 @@ import { EffectComposer } from './vendor/postprocessing/EffectComposer.js';
 import { RenderPass } from './vendor/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from './vendor/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from './vendor/postprocessing/OutputPass.js';
-import { buildWorld } from './world.js?v=4';
-import { initUI } from './ui.js?v=4';
-import { CONFIG } from './config.js?v=4';
+import { buildWorld } from './world.js?v=7';
+import { initUI } from './ui.js?v=7';
+import { CONFIG } from './config.js?v=7';
 
 ['32px Tajawal', '700 32px Tajawal', '28px Tajawal'].forEach(f => document.fonts && document.fonts.load(f, 'رتوجتي'));
 const mobile = matchMedia('(pointer:coarse)').matches || innerWidth < 700;
@@ -108,7 +108,7 @@ canvas.addEventListener('click', e => {
   world.poke(o, clock.getElapsedTime());
   if (a === 'dvd') enterDvd();
   else if (a === 'voice') ui.voice.toggle();
-  else if (a === 'note6') { clearHover(); mode = 'focus'; focusOn = o; const wait = world.giftOpen(); setTimeout(() => { if (mode === 'focus' && focusOn === o && !ui.current) ui.open('n6'); }, wait); } // gift: lid pops off + stars first, then the letter
+  else if (a === 'note6' || a === 'note7') { clearHover(); mode = 'focus'; focusOn = o; const wait = world.giftOpen(a); setTimeout(() => { if (mode === 'focus' && focusOn === o && !ui.current) ui.open('n' + a.slice(4)); }, wait); } // gift: lid pops off + stars first, then the letter
   else if (a === 'scrap' || a === 'guest' || a === 'letter' || a === 'note' || a === 'note2' || a === 'note3' || a === 'note4' || a === 'note5') { clearHover(); mode = 'focus'; focusOn = o; ui.open(a === 'note' ? 'n1' : /^note\d$/.test(a) ? 'n' + a.slice(4) : a); }
 });
 let focusOn = null;

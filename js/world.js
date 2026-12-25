@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from './vendor/RoomEnvironment.js';
-import * as M from './models.js?v=4';
-import { std, add, rb, lathe, glassMat, PAL } from './models.js?v=4';
-import { IPodOS } from './ipod.js?v=4';
+import * as M from './models.js?v=7';
+import { std, add, rb, lathe, glassMat, PAL } from './models.js?v=7';
+import { IPodOS } from './ipod.js?v=7';
 import { MeshoptDecoder } from './vendor/meshopt_decoder.module.js';
 import { GLTFLoader } from './vendor/loaders/GLTFLoader.js';
-import { canvasTex, wallTexture, floorTexture, glowTexture, makePhoto, photoCanvas, onReady, rng } from './art.js?v=4';
-import { CONFIG } from './config.js?v=4';
-import * as T from './texts.js?v=4';
+import { canvasTex, wallTexture, floorTexture, glowTexture, makePhoto, photoCanvas, onReady, rng } from './art.js?v=7';
+import { CONFIG } from './config.js?v=7';
+import * as T from './texts.js?v=7';
 
 const ease = t => 1 - Math.pow(1 - t, 3);
 const back = t => { const c = 1.70158; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
@@ -171,13 +171,14 @@ export function buildWorld(renderer, scene, { mobile = false, dvdVideo = null } 
     const lp = new THREE.PointLight('#ff7ab8', .9, 3.2); lp.position.set(0, SH * .6, .55); stand.add(lp);
     add(lil, new THREE.BoxGeometry(SW + .3, SH + .3, .6), new THREE.MeshBasicMaterial({ visible: false }), 0, (SH + .2) / 2, 0, { cast: false }); } // bigger tap area
 
-  // letter 6: the gift box (gift_box_split.glb = "Gift Box" by Elias, CC BY 4.0, split into body + lid). Tap it: the lid pops off, a whole sky of little stars pours out of the box, then the sealed letter opens. Words: texts.js -> note6.
-  const gift = place(new THREE.Group(), -.6, 4.0, .35, 1.6, 'note6', CONFIG.note6.label); gift.userData.hlI = .07;
+  // gift boxes (letters 6 and 7). Tap one: the lid pops off, little stars pour out, then its sealed letter opens. Words: texts.js -> note6 / note7.
+  const makeGift = (act, label, x, z, ry, delay, url, prep) => {
+  const gift = place(new THREE.Group(), x, z, ry, delay, act, label); gift.userData.hlI = .07;
   const gIn = new THREE.Group(); gIn.scale.setScalar(.8); gift.add(gIn);
   const GS = { open: false, t0: 0, now: 0 }; let lidPv = null;
   add(gift, new THREE.BoxGeometry(1.15, 1.35, 1.15), new THREE.MeshBasicMaterial({ visible: false }), 0, .62, 0, { cast: false }); // tap area
-  new GLTFLoader().load('assets/models/gift_box_split.glb', gl => {
-    const m = gl.scene; m.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.material.envMapIntensity = .8; } });
+  new GLTFLoader().load(url, gl => {
+    const m = prep ? prep(gl.scene) : gl.scene; m.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.material.envMapIntensity = .8; } });
     const body = m.getObjectByName('body'), lid = m.getObjectByName('lid');
     lidPv = new THREE.Group(); lidPv.rotation.order = 'YXZ'; lidPv.position.set(0, .87, 0); lid.position.set(0, -.87, 0); lidPv.add(lid); gIn.add(body, lidPv);
   });
@@ -219,9 +220,37 @@ export function buildWorld(renderer, scene, { mobile = false, dvdVideo = null } 
       }
     });
   }
-  const GIFT_HIDDEN = false; // set true to hide the gift box (letter 6)
-  if (GIFT_HIDDEN) { gift.visible = false; W.acts.splice(W.acts.indexOf(gift), 1); }
-  W.giftOpen = () => { if (GS.open) return 250; GS.open = true; GS.t0 = GS.now; return 4800; }; // returns how long (ms) to wait before the letter opens
+  return { gift, open() { if (GS.open) return 250; GS.open = true; GS.t0 = GS.now; return 4800; } };
+  };
+  // gift_box_2.glb is one piece: cut it into body + lid at the lid's lower edge, and size it like the first box
+  const splitBox = src => {
+    src.updateMatrixWorld(true);
+    const out = new THREE.Group(), body = new THREE.Group(), lid = new THREE.Group(); body.name = 'body'; lid.name = 'lid';
+    src.traverse(o => {
+      if (!o.isMesh) return;
+      const g = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(o.matrixWorld);
+      const p = g.attributes.position;
+      for (const [part, isLid] of [[body, false], [lid, true]]) {
+        const keep = [];
+        for (let i = 0; i < p.count; i += 3) if ((Math.min(p.getY(i), p.getY(i + 1), p.getY(i + 2)) > 1.45) === isLid) keep.push(i, i + 1, i + 2);
+        if (!keep.length) continue;
+        const ng = new THREE.BufferGeometry();
+        for (const [name, a] of Object.entries(g.attributes)) {
+          const arr = new Float32Array(keep.length * a.itemSize);
+          keep.forEach((v, n) => { for (let c = 0; c < a.itemSize; c++) arr[n * a.itemSize + c] = a.getComponent(v, c); });
+          ng.setAttribute(name, new THREE.BufferAttribute(arr, a.itemSize));
+        }
+        const mesh = new THREE.Mesh(ng.scale(.54, .54, .54).translate(0, .035, 0), o.material.clone()); mesh.material.side = THREE.DoubleSide; mesh.material.map = null;
+        mesh.material.color.set(o.material.color.b > o.material.color.r ? '#f7a8cb' : '#d93d88'); part.add(mesh); // all pink: box light, ribbon deep
+      }
+    });
+    out.add(body, lid); return out;
+  };
+  const gifts = {
+    note6: makeGift('note6', CONFIG.note6.label, -.6, 4.0, .35, 1.6, 'assets/models/gift_box_split.glb'),
+    note7: makeGift('note7', CONFIG.note7.label, .85, 4.5, -.3, 1.7, 'assets/models/gift_box_2.glb', splitBox), // "Gift box" by Kyn, CC BY 4.0
+  };
+  W.giftOpen = act => gifts[act].open();
 
   // MP3 player (mp3_player.glb): lies flat on the table; tapping it plays her voice recording (CONFIG.voice.src), see js/ui.js -> makeVoice
   const mp3 = place(new THREE.Group(), 1.55, .45, -.45, 1.35, 'voice', T.voiceMsg.tip); mp3.userData.hideDvd = true; mp3.userData.hlI = .12;

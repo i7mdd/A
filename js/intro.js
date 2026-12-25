@@ -1,6 +1,6 @@
 // login (gate) -> ASCII lily bouquet video (lily_bouquet.py, baked to assets/media/lily_bouquet.mp4) -> the room (the song starts when the code is right)
-import { CONFIG } from './config.js?v=4';
-import { intro as TX } from './texts.js?v=4';
+import { CONFIG } from './config.js?v=7';
+import { intro as TX } from './texts.js?v=7';
 const $ = id => document.getElementById(id), sleep = ms => new Promise(r => setTimeout(r, ms));
 
 let ac = null;
